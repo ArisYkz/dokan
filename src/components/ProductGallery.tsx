@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import useEmblaCarousel from "embla-carousel-react";
-import { ChevronLeft, ChevronRight, ImageOff, ZoomIn } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import ImageLightbox from "@/components/ImageLightbox";
 
 interface ProductGalleryProps {
@@ -56,12 +56,6 @@ const ProductGallery = ({ images, productName }: ProductGalleryProps) => {
     }
   };
 
-  const zoomHint = (
-    <span className="pointer-events-none absolute right-2 top-2 z-10 p-1.5 bg-background/70 backdrop-blur-sm rounded-sm text-foreground/70">
-      <ZoomIn className="w-4 h-4" />
-    </span>
-  );
-
   if (images.length === 1) {
     return (
       <>
@@ -75,7 +69,6 @@ const ProductGallery = ({ images, productName }: ProductGalleryProps) => {
           className="relative cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ZoomableImage src={images[0]} alt={productName} />
-          {zoomHint}
         </div>
         <ImageLightbox
           open={lightboxIndex !== null}
@@ -104,7 +97,6 @@ const ProductGallery = ({ images, productName }: ProductGalleryProps) => {
               className="relative flex-[0_0_100%] min-w-0 cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ZoomableImage src={img} blurSrc={images[0]} alt={`${productName} ${i + 1}`} />
-              {zoomHint}
             </div>
           ))}
         </div>

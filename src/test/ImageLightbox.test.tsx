@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import ImageLightbox from "@/components/ImageLightbox";
 
 describe("ImageLightbox", () => {
-  it("renders every product image with prev/next controls and zoom buttons", () => {
+  it("renders every product image with prev/next controls and counter", () => {
     render(
       <ImageLightbox
         open
@@ -17,23 +17,24 @@ describe("ImageLightbox", () => {
     expect(screen.getAllByRole("img")).toHaveLength(3);
     expect(screen.getByRole("button", { name: /previous image/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /next image/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /zoom in/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /zoom out/i })).toBeDisabled();
     expect(screen.getByText(/২ \/ ৩/)).toBeInTheDocument();
   });
 
-  it("zooms the active image in and back out", () => {
+  it("zooms in on click and resets on the next click", () => {
     render(
       <ImageLightbox open images={["https://img.example/1.jpg"]} onClose={vi.fn()} title="Product Images" />,
     );
 
     const img = screen.getByRole("img");
-    fireEvent.click(screen.getByRole("button", { name: /zoom in/i }));
-    expect(img.style.transform).toContain("scale(2)");
-    expect(screen.getByRole("button", { name: /reset zoom/i })).toBeInTheDocument();
+    expect(img.style.cursor).toBe("zoom-in");
 
-    fireEvent.click(screen.getByRole("button", { name: /zoom out/i }));
+    fireEvent.click(img);
+    expect(img.style.transform).toContain("scale(2.5)");
+    expect(img.style.cursor).toBe("grab");
+
+    fireEvent.click(img);
     expect(img.style.transform).toContain("scale(1)");
+    expect(img.style.cursor).toBe("zoom-in");
   });
 
   it("hides navigation controls for a single image", () => {

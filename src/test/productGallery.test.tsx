@@ -14,7 +14,7 @@ describe("ProductGallery", () => {
     render(<ProductGallery images={["https://img.example/1.jpg", "https://img.example/2.jpg"]} productName="Test product" />);
 
     fireEvent.click(screen.getByRole("button", { name: /test product 1.*view larger/i }));
-    expect(screen.getByRole("button", { name: /zoom in/i })).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /next image/i })).toBeInTheDocument();
   });
 
@@ -22,6 +22,6 @@ describe("ProductGallery", () => {
     render(<ProductGallery images={["https://img.example/1.jpg"]} productName="Solo product" />);
 
     fireEvent.click(screen.getByRole("button", { name: /solo product.*view larger/i }));
-    expect(screen.getByRole("button", { name: /zoom in/i })).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

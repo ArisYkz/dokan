@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import type { EmblaCarouselType } from "embla-carousel";
-import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { formatNumber } from "@/lib/format";
 
@@ -14,17 +14,30 @@ interface ImageLightboxProps {
 }
 
 const MAX_SCALE = 4;
+const DEFAULT_ZOOM = 2.5;
 
-/** Large image viewer: swipe between images and zoom in (pinch, double-tap, wheel, or buttons). */
+/** Large image viewer: swipe between images, click/tap to zoom, drag to pan while zoomed. */
 const ImageLightbox = ({ open, images, startIndex = 0, onClose, title }: ImageLightboxProps) => {
   const count = images.length;
   const clampedStart = Math.min(Math.max(startIndex, 0), Math.max(count - 1, 0));
 
   const [scale, setScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
   const scaleRef = useRef(1);
   const panRef = useRef({ x: 0, y: 0 });
-  const activeImageRef = useRef<HTMLImageElement | null>(null);
+
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const gestureRef = useRef({
+    type: "none" as "none" | "pan" | "pinch",
+    startX: 0,
+    startY: 0,
+    basePanX: 0,
+    basePanY: 0,
+    startDist: 0,
+    startScale: 1,
+    moved: false,
+  });
 
   const applyScale = useCallback((next: number) => {
     const clamped = Math.min(MAX_SCALE, Math.max(1, next));
@@ -44,7 +57,7 @@ const ImageLightbox = ({ open, images, startIndex = 0, onClose, title }: ImageLi
   }, []);
 
   const toggleZoom = useCallback(() => {
-    applyScale(scaleRef.current > 1 ? 1 : 2.5);
+    applyScale(scaleRef.current > 1 ? 1 : DEFAULT_ZOOM);
   }, [applyScale]);
 
   // While zoomed (or pinching with two fingers) Embla must not steal the gesture.
@@ -78,133 +91,124 @@ const ImageLightbox = ({ open, images, startIndex = 0, onClose, title }: ImageLi
     resetZoom();
   }, [selected, resetZoom]);
 
-  // Native listeners on the active image: pinch/pan touch, double-tap, wheel, mouse-drag.
+  // Reset gesture state when the image changes
   useEffect(() => {
-    const el = activeImageRef.current;
-    if (!open || !el) return;
+    pointersRef.current.clear();
+    gestureRef.current.moved = false;
+    gestureRef.current.type = "none";
+    setDragging(false);
+  }, [selected]);
 
-    let pinch: { startDist: number; startScale: number } | null = null;
-    let panStart: { sx: number; sy: number; bx: number; by: number } | null = null;
-    let mousePan: { sx: number; sy: number; bx: number; by: number } | null = null;
-    let lastTap = 0;
-    let tapStart = 0;
-    let moved = false;
+  const onPointerDown = (e: React.PointerEvent<HTMLImageElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const el = e.currentTarget;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const g = gestureRef.current;
 
-    const touchDist = (t: TouchList) =>
-      Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-
-    const onTouchStart = (e: TouchEvent) => {
-      tapStart = Date.now();
-      moved = false;
-      if (e.touches.length === 2) {
-        pinch = { startDist: touchDist(e.touches) || 1, startScale: scaleRef.current };
-        panStart = null;
-      } else if (e.touches.length === 1 && scaleRef.current > 1) {
-        panStart = {
-          sx: e.touches[0].clientX,
-          sy: e.touches[0].clientY,
-          bx: panRef.current.x,
-          by: panRef.current.y,
-        };
-      }
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length === 2) {
-        if (!pinch) pinch = { startDist: touchDist(e.touches) || 1, startScale: scaleRef.current };
-        moved = true;
-        applyScale(pinch.startScale * (touchDist(e.touches) / pinch.startDist));
-        e.preventDefault();
-      } else if (e.touches.length === 1 && panStart && scaleRef.current > 1) {
-        const dx = e.touches[0].clientX - panStart.sx;
-        const dy = e.touches[0].clientY - panStart.sy;
-        if (Math.hypot(dx, dy) > 5) moved = true;
-        const next = { x: panStart.bx + dx, y: panStart.by + dy };
-        panRef.current = next;
-        setPan(next);
-        e.preventDefault();
-      }
-    };
-
-    const onTouchEnd = (e: TouchEvent) => {
-      if (e.touches.length === 0) {
-        pinch = null;
-        panStart = null;
-        if (!moved && Date.now() - tapStart < 300) {
-          const now = Date.now();
-          if (now - lastTap < 320) {
-            toggleZoom();
-            lastTap = 0;
-          } else {
-            lastTap = now;
-          }
-        } else {
-          lastTap = 0;
-        }
-      } else if (e.touches.length === 1) {
-        pinch = null;
-        panStart = scaleRef.current > 1
-          ? { sx: e.touches[0].clientX, sy: e.touches[0].clientY, bx: panRef.current.x, by: panRef.current.y }
-          : null;
-      }
-    };
-
-    const onDoubleClick = () => toggleZoom();
-
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      applyScale(scaleRef.current * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
-    };
-
-    const onMouseMove = (e: MouseEvent) => {
-      if (!mousePan) return;
-      const next = {
-        x: mousePan.bx + (e.clientX - mousePan.sx),
-        y: mousePan.by + (e.clientY - mousePan.sy),
+    if (pointersRef.current.size >= 2) {
+      const [a, b] = [...pointersRef.current.values()];
+      gestureRef.current = {
+        ...g,
+        type: "pinch",
+        startDist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        startScale: scaleRef.current,
+        moved: true,
       };
+      pointersRef.current.forEach((_, id) => {
+        try { el.setPointerCapture(id); } catch { /* noop */ }
+      });
+      return;
+    }
+
+    gestureRef.current = {
+      type: scaleRef.current > 1 ? "pan" : "none",
+      startX: e.clientX,
+      startY: e.clientY,
+      basePanX: panRef.current.x,
+      basePanY: panRef.current.y,
+      startDist: 0,
+      startScale: scaleRef.current,
+      moved: false,
+    };
+    if (scaleRef.current > 1) {
+      try { el.setPointerCapture(e.pointerId); } catch { /* noop */ }
+      setDragging(true);
+    }
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLImageElement>) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const g = gestureRef.current;
+
+    if (pointersRef.current.size >= 2) {
+      const [a, b] = [...pointersRef.current.values()];
+      if (g.type !== "pinch") {
+        gestureRef.current = {
+          ...g,
+          type: "pinch",
+          startDist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+          startScale: scaleRef.current,
+          moved: true,
+        };
+        return;
+      }
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      applyScale(g.startScale * (dist / g.startDist));
+      g.moved = true;
+      return;
+    }
+
+    if (g.type === "pan" && scaleRef.current > 1) {
+      const dx = e.clientX - g.startX;
+      const dy = e.clientY - g.startY;
+      if (Math.hypot(dx, dy) > 5) g.moved = true;
+      const next = { x: g.basePanX + dx, y: g.basePanY + dy };
       panRef.current = next;
       setPan(next);
-    };
+    } else if (Math.hypot(e.clientX - g.startX, e.clientY - g.startY) > 8) {
+      g.moved = true;
+    }
+  };
 
-    const onMouseUp = () => {
-      mousePan = null;
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
-    };
-
-    const onMouseDown = (e: MouseEvent) => {
-      if (e.button !== 0 || scaleRef.current <= 1) return;
-      e.preventDefault();
-      mousePan = {
-        sx: e.clientX,
-        sy: e.clientY,
-        bx: panRef.current.x,
-        by: panRef.current.y,
+  const onPointerEnd = (e: React.PointerEvent<HTMLImageElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+    if (pointersRef.current.size === 1 && scaleRef.current > 1) {
+      const [p] = [...pointersRef.current.values()];
+      gestureRef.current = {
+        type: "pan",
+        startX: p.x,
+        startY: p.y,
+        basePanX: panRef.current.x,
+        basePanY: panRef.current.y,
+        startDist: 0,
+        startScale: scaleRef.current,
+        moved: true,
       };
-      window.addEventListener("mousemove", onMouseMove);
-      window.addEventListener("mouseup", onMouseUp);
-    };
+    } else if (pointersRef.current.size === 0) {
+      setDragging(false);
+    }
+  };
 
-    el.addEventListener("touchstart", onTouchStart, { passive: true });
-    el.addEventListener("touchmove", onTouchMove, { passive: false });
-    el.addEventListener("touchend", onTouchEnd);
-    el.addEventListener("touchcancel", onTouchEnd);
-    el.addEventListener("dblclick", onDoubleClick);
-    el.addEventListener("wheel", onWheel, { passive: false });
-    el.addEventListener("mousedown", onMouseDown);
+  const onImageClick = (e: React.MouseEvent<HTMLImageElement>) => {
+    if (gestureRef.current.moved) {
+      gestureRef.current.moved = false;
+      return;
+    }
+    // Only the actually clicked image toggles zoom
+    if (e.currentTarget.dataset.active === "true") toggleZoom();
+  };
 
-    return () => {
-      el.removeEventListener("touchstart", onTouchStart);
-      el.removeEventListener("touchmove", onTouchMove);
-      el.removeEventListener("touchend", onTouchEnd);
-      el.removeEventListener("touchcancel", onTouchEnd);
-      el.removeEventListener("dblclick", onDoubleClick);
-      el.removeEventListener("wheel", onWheel);
-      el.removeEventListener("mousedown", onMouseDown);
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
-    };
-  }, [open, selected, count, applyScale, toggleZoom]);
+  const imageHandlers = (isActive: boolean) => isActive
+    ? {
+        onPointerDown,
+        onPointerMove,
+        onPointerUp: onPointerEnd,
+        onPointerCancel: onPointerEnd,
+        onClick: onImageClick,
+      }
+    : {};
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
@@ -217,28 +221,33 @@ const ImageLightbox = ({ open, images, startIndex = 0, onClose, title }: ImageLi
           <div className="relative">
             <div className="overflow-hidden rounded-sm" ref={emblaRef}>
               <div className="flex">
-                {images.map((url, i) => (
-                  <div key={`${url}-${i}`} className="flex-[0_0_100%] min-w-0 flex items-center justify-center overflow-hidden">
-                    <img
-                      ref={i === selected ? (el) => { activeImageRef.current = el; } : undefined}
-                      src={url}
-                      alt={title ? `${title} ${i + 1}` : `Image ${i + 1}`}
-                      draggable={false}
-                      className="max-w-full max-h-[80vh] object-contain select-none"
-                      style={
-                        i === selected
+                {images.map((url, i) => {
+                  const active = i === selected;
+                  return (
+                    <div
+                      key={`${url}-${i}`}
+                      className="flex-[0_0_100%] min-w-0 flex items-center justify-center overflow-hidden"
+                    >
+                      <img
+                        src={url}
+                        alt={title ? `${title} ${i + 1}` : `Image ${i + 1}`}
+                        draggable={false}
+                        data-active={active ? "true" : undefined}
+                        className="max-w-full max-h-[80vh] object-contain select-none"
+                        {...imageHandlers(active)}
+                        style={active
                           ? {
                               transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${scale})`,
-                              cursor: scale > 1 ? "grab" : "zoom-in",
+                              cursor: scale > 1 ? (dragging ? "grabbing" : "grab") : "zoom-in",
                               touchAction: "none",
                               transformOrigin: "center center",
                               willChange: "transform",
                             }
-                          : { touchAction: "none" }
-                      }
-                    />
-                  </div>
-                ))}
+                          : { touchAction: "none" }}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -262,37 +271,6 @@ const ImageLightbox = ({ open, images, startIndex = 0, onClose, title }: ImageLi
                 </button>
               </>
             )}
-
-            <div className="absolute bottom-3 right-3 flex items-center gap-1 bg-background/80 backdrop-blur px-1 py-1 rounded-sm">
-              <button
-                type="button"
-                onClick={() => applyScale(scaleRef.current - 1)}
-                disabled={scale <= 1}
-                aria-label="Zoom out"
-                className="p-1.5 rounded-sm hover:bg-muted transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <ZoomOut className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => applyScale(scaleRef.current + 1)}
-                disabled={scale >= MAX_SCALE}
-                aria-label="Zoom in"
-                className="p-1.5 rounded-sm hover:bg-muted transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <ZoomIn className="w-4 h-4" />
-              </button>
-              {scale > 1 && (
-                <button
-                  type="button"
-                  onClick={resetZoom}
-                  aria-label="Reset zoom"
-                  className="p-1.5 rounded-sm hover:bg-muted transition-colors"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-              )}
-            </div>
 
             {count > 1 && (
               <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-background/80 backdrop-blur px-2.5 py-1 rounded-sm pointer-events-none">
