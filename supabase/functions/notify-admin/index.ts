@@ -1,4 +1,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  getChatLanguage,
+  botT,
+  buildAdminSubscriptionText,
+  adminSubscriptionKeyboard,
+} from '../_shared/telegram-i18n.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -60,6 +66,7 @@ Deno.serve(async (req) => {
       const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
       const parts = cbData.split(':');
       const action = parts[0];
+      const lang = chatId ? await getChatLanguage(supabase, chatId) : 'en';
       let statusText = '';
 
       if (action === 'approve') {
@@ -78,16 +85,16 @@ Deno.serve(async (req) => {
           .eq('user_id', userId);
 
         statusText = error
-          ? `⚠️ Error: ${error.message}`
-          : `✅ Approved (${requestedPlan === 'pro_year' ? 'Yearly' : 'Pro'})`;
+          ? `${botT(lang, 'error')} ${error.message}`
+          : `${botT(lang, 'approved')} (${botT(lang, requestedPlan === 'pro_year' ? 'yearly' : 'pro')})`;
       } else if (action === 'reject') {
-        statusText = '❌ Rejected';
+        statusText = botT(lang, 'rejected');
       } else if (action === 'ban') {
         const userId = parts[1];
         await supabase.from('profiles').update({ subscription_status: 'banned' }).eq('user_id', userId);
-        statusText = '🚫 Banned';
+        statusText = botT(lang, 'banned');
       } else {
-        statusText = 'Unknown action';
+        statusText = botT(lang, 'unknownAction');
       }
 
       if (chatId && messageId) {
@@ -101,7 +108,7 @@ Deno.serve(async (req) => {
           body: JSON.stringify({
             chat_id: chatId,
             message_id: messageId,
-            [textField]: `${originalText}\n\n📌 <b>Decision:</b> ${statusText}`,
+            [textField]: `${originalText}\n\n${botT(lang, 'decision')} ${statusText}`,
             parse_mode: 'HTML',
           }),
         });
@@ -140,18 +147,14 @@ Deno.serve(async (req) => {
       return ok({ success: true, message: 'Keys missing, skipped' });
     }
 
-    const planDisplay = plan_type === 'pro_year' ? '🏆 Yearly (legacy)' : '⚡ Pro';
-
-    const caption = `
-🚀 <b>Dokan Pro subscription request</b>
-━━━━━━━━━━━━━━━━━━
-👤 <b>User ID:</b> <code>${user_id}</code>
-💰 <b>Amount:</b> ${amount || 'N/A'} ৳
-📅 <b>Plan:</b> ${planDisplay}
-🔢 <b>Code:</b> <code>${code || 'N/A'}</code>
-━━━━━━━━━━━━━━━━━━
-⚠️ <b>Check the payment in your app!</b>
-    `.trim();
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const lang = await getChatLanguage(supabase, ADMIN_CHAT_ID);
+    const caption = buildAdminSubscriptionText(lang, {
+      userId: user_id,
+      amount: amount || 'N/A',
+      planType: plan_type,
+      code,
+    });
 
     const res = await fetch(`${TELEGRAM_URL}/sendPhoto`, {
       method: 'POST',
@@ -161,17 +164,7 @@ Deno.serve(async (req) => {
         photo: screenshot_url,
         caption,
         parse_mode: 'HTML',
-        reply_markup: {
-          inline_keyboard: [
-            [
-              { text: '✅ Approve', callback_data: `approve:${user_id}:${plan_type}` },
-              { text: '❌ Reject', callback_data: `reject:${user_id}` },
-            ],
-            [
-              { text: '🚫 Ban', callback_data: `ban:${user_id}` },
-            ],
-          ],
-        },
+        reply_markup: adminSubscriptionKeyboard(lang, user_id, plan_type),
       }),
     });
 

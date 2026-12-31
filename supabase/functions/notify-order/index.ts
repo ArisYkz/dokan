@@ -1,4 +1,16 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  getChatLanguage,
+  lookupChatLanguage,
+  setChatLanguage,
+  pickLanguageText,
+  pickLanguageKeyboard,
+  chatIdMessage,
+  languageSavedText,
+  botT,
+  buildNewOrderText,
+  buildExpiredOrderText,
+} from '../_shared/telegram-i18n.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -49,12 +61,19 @@ Deno.serve(async (req) => {
 
     if (body.message && body.message.chat) {
       const chatId = body.message.chat.id;
-      const reply = `✦  <b>Dokan</b>  ✦\n\n🆔  Your ID:\n<code>${chatId}</code>\n\nCopy this ID and paste it into your Store Branding settings to activate instant order alerts.`;
+      const text = String(body.message.text || '').trim();
+      const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      const isStart = /^\/(start|language)(@\w+)?(\s|$)/i.test(text);
+      const saved = isStart ? null : await lookupChatLanguage(supabase, chatId);
+
+      const payload = isStart || !saved
+        ? { chat_id: chatId, text: pickLanguageText, parse_mode: 'HTML', reply_markup: pickLanguageKeyboard }
+        : { chat_id: chatId, text: chatIdMessage(chatId, saved), parse_mode: 'HTML' };
 
       await fetch(`${TELEGRAM_URL}/sendMessage`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ chat_id: chatId, text: reply, parse_mode: 'HTML' }),
+        body: JSON.stringify(payload),
       });
 
       return ok();
@@ -71,12 +90,39 @@ Deno.serve(async (req) => {
       const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
       const parts = cbData.split(':');
       const action = parts[0];
+
+      // Language selection from /start
+      if (action === 'lang') {
+        const nextLang = parts[1] === 'bn' ? 'bn' : 'en';
+        if (chatId) await setChatLanguage(supabase, chatId, nextLang);
+        if (chatId && messageId) {
+          await fetch(`${TELEGRAM_URL}/editMessageText`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              chat_id: chatId,
+              message_id: messageId,
+              text: chatIdMessage(chatId, nextLang),
+              parse_mode: 'HTML',
+              reply_markup: { inline_keyboard: [] },
+            }),
+          });
+        }
+        await fetch(`${TELEGRAM_URL}/answerCallbackQuery`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ callback_query_id: queryId, text: languageSavedText(nextLang) }),
+        });
+        return ok({ success: true });
+      }
+
+      const lang = chatId ? await getChatLanguage(supabase, chatId) : 'en';
       let statusText = '';
 
       if (action === 'confirm' || action === 'reject') {
         const orderId = parts[1];
         if (!orderId) {
-          statusText = '⚠️ Order ID missing';
+          statusText = botT(lang, 'orderIdMissing');
         } else {
           const newStatus = action === 'confirm' ? 'paid_confirmed' : 'payment_rejected';
           const { error } = await supabase
@@ -86,7 +132,7 @@ Deno.serve(async (req) => {
 
           if (error) {
             console.error('Order update error:', error.message);
-            statusText = `⚠️ Error: ${error.message}`;
+            statusText = `${botT(lang, 'error')} ${error.message}`;
           } else {
             await supabase
               .from('payment_attempts')
@@ -97,9 +143,7 @@ Deno.serve(async (req) => {
               .eq('order_id', orderId)
               .in('status', ['pending', 'suspicious']);
 
-            statusText = action === 'confirm'
-              ? '✅ Payment confirmed'
-              : '❌ Payment rejected';
+            statusText = botT(lang, action === 'confirm' ? 'paymentConfirmed' : 'paymentRejected');
           }
         }
       } else if (action === 'approve') {
@@ -122,16 +166,16 @@ Deno.serve(async (req) => {
 
         if (error) {
           console.error('Store approve error:', error.message);
-          statusText = `⚠️ Error: ${error.message}`;
+          statusText = `${botT(lang, 'error')} ${error.message}`;
         } else {
-          statusText = `✅ Approved (${requestedPlan === 'pro_year' ? 'Yearly' : 'Standard'})`;
+          statusText = `${botT(lang, 'approved')} (${botT(lang, requestedPlan === 'pro_year' ? 'yearly' : 'standard')})`;
         }
       } else if (action === 'ban') {
         const storeId = parts[1];
         await supabase.from('stores').update({ subscription_status: 'banned' }).eq('id', storeId);
-        statusText = '🚫 Banned';
+        statusText = botT(lang, 'banned');
       } else {
-        statusText = 'Unknown action';
+        statusText = botT(lang, 'unknownAction');
       }
 
       if (chatId && messageId) {
@@ -145,7 +189,7 @@ Deno.serve(async (req) => {
           body: JSON.stringify({
             chat_id: chatId,
             message_id: messageId,
-            [textField]: `${originalText}\n\n📌 <b>Decision:</b> ${statusText}`,
+            [textField]: `${originalText}\n\n${botT(lang, 'decision')} ${statusText}`,
             parse_mode: 'HTML',
           }),
         });
@@ -235,41 +279,30 @@ Deno.serve(async (req) => {
       address: order.customer_address || '—',
     };
 
-    const itemLines = (items ?? []).map(
-      (i: any) => `    ◦ ${i.product_name}  ×${i.quantity}  —  ${(i.product_price * i.quantity).toLocaleString()} ৳`
-    ).join('\n');
-
-    const discountLine = order.discount_amount && order.discount_amount > 0
-      ? `\n🏷  <b>Discount:</b>  −${order.discount_amount.toLocaleString()} ৳`
-      : '';
+    // Follow the language this chat picked via /start
+    const lang = await getChatLanguage(supabase, store.telegram_chat_id);
 
     // Expired orders arrive from expire-stale-orders with type: 'expired' —
     // send an expiry alert instead of the new-order template
     const caption = body.type === 'expired'
-      ? `
-✦  <b>ORDER EXPIRED</b>  ✦
-━━━━━━━━━━━━━━━━━━
-📦  <b>No:</b>  <code>${order.public_order_id}</code>
-👤  <b>Customer:</b>  ${pii.name}
-💰  <b>Total:</b>  ${order.total_price.toLocaleString()} ৳
-━━━━━━━━━━━━━━━━━━
-ℹ️  <i>Auto-cancelled — the payment was never confirmed. If the customer still wants the items, they need to place a new order.</i>
-      `.trim()
-      : `
-✦  <b>NEW ORDER</b>  ✦
-━━━━━━━━━━━━━━━━━━
-📦  <b>No:</b>  <code>${order.public_order_id}</code>
-👤  <b>Customer:</b>  ${pii.name}
-📞  <b>Phone:</b>  <code>${pii.phone}</code>
-📍  <b>Address:</b>  ${pii.address}
-━━━━━━━━━━━━━━━━━━
-🛍  <b>Items:</b>
-${itemLines}${discountLine}
-
-💎  <b>TOTAL:</b>  ${order.total_price.toLocaleString()} ৳
-━━━━━━━━━━━━━━━━━━
-ℹ️  <i>The customer is making a payment. You'll get a message with buttons once the payment arrives.</i>
-    `.trim();
+      ? buildExpiredOrderText(lang, {
+          orderId: order.public_order_id,
+          customerName: pii.name,
+          total: order.total_price,
+        })
+      : buildNewOrderText(lang, {
+          orderId: order.public_order_id,
+          customerName: pii.name,
+          phone: pii.phone,
+          address: pii.address,
+          items: (items ?? []).map((i: any) => ({
+            name: i.product_name,
+            quantity: i.quantity,
+            lineTotal: i.product_price * i.quantity,
+          })),
+          discountAmount: order.discount_amount,
+          total: order.total_price,
+        });
 
     console.log('Sending order alert to chat_id:', store.telegram_chat_id);
 

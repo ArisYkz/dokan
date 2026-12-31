@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { getChatLanguage, buildLowStockText } from '../_shared/telegram-i18n.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -63,17 +64,13 @@ Deno.serve(async (req) => {
       if (!isProPlan(store.plan_type) && !isProPlan(ownerProfile?.plan_type, ownerProfile?.subscription_expiry)) continue;
       if (!TELEGRAM_URL) continue;
 
-      // Build message
-      const lines = products.map(
-        (p) => `• <b>${escapeHtml(p.name)}</b> — ${p.stock} left (threshold: ${p.low_stock_threshold})`,
+      // Build message in the language this chat picked via /start
+      const lang = await getChatLanguage(supabase, store.telegram_chat_id);
+      const text = buildLowStockText(
+        lang,
+        store.name,
+        products.map((p) => ({ name: p.name, stock: p.stock, threshold: p.low_stock_threshold })),
       );
-      const text = [
-        `<b>⚠️ Low Stock Alert — ${escapeHtml(store.name)}</b>`,
-        '',
-        ...lines,
-        '',
-        `<i>${products.length} product(s) need restocking.</i>`,
-      ].join('\n');
 
       try {
         await fetch(`${TELEGRAM_URL}/sendMessage`, {
@@ -103,6 +100,3 @@ Deno.serve(async (req) => {
   }
 });
 
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}

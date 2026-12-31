@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { z } from 'https://esm.sh/zod@3.25.76';
+import { getChatLanguage, buildPaymentConfirmText, paymentConfirmKeyboard } from '../_shared/telegram-i18n.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,8 +12,6 @@ const claimSchema = z.object({
   referenceCode: z.string().min(1),
   origin: z.string().url().optional(),
 });
-
-const formatPrice = (price: number) => new Intl.NumberFormat('bn-BD', { numberingSystem: 'latn' }).format(price) + ' ৳';
 
 const getRequesterIp = (req: Request) => {
   const forwarded = req.headers.get('x-forwarded-for');
@@ -152,19 +151,16 @@ Deno.serve(async (req) => {
     let notificationError: string | null = null;
 
     if (telegramApiKey && store.telegram_chat_id) {
-      const caption = `
-✦  <b>PAYMENT CONFIRMATION</b>  ✦
-━━━━━━━━━━━━━━━━━━
-📦  <b>Order:</b>  <code>${order.public_order_id}</code>
-👤  <b>Customer:</b>  ${pii.name}
-💰  <b>Amount:</b>  ${formatPrice(order.total_price)}
-🔑  <b>Code:</b>  <code>${order.reference_code || '—'}</code>
-📞  <b>Phone:</b>  <code>${pii.phone}</code>
-📍  <b>Address:</b>  ${pii.address}
-━━━━━━━━━━━━━━━━━━
-⏳  <b>CHECK YOUR PAYMENT APP:</b>
-<i>If the money has arrived, press the button below.</i>${isSuspicious ? '\n\n⚠️ <b>SUSPICIOUS:</b> this phone/IP has sent 3+ unconfirmed requests.' : ''}
-      `.trim();
+      const lang = await getChatLanguage(supabase, store.telegram_chat_id);
+      const caption = buildPaymentConfirmText(lang, {
+        orderId: order.public_order_id,
+        customerName: pii.name,
+        amount: order.total_price,
+        code: order.reference_code || '—',
+        phone: pii.phone,
+        address: pii.address,
+        suspicious: isSuspicious,
+      });
 
       const response = await fetch(`https://api.telegram.org/bot${telegramApiKey}/sendMessage`, {
         method: 'POST',
@@ -175,14 +171,7 @@ Deno.serve(async (req) => {
           chat_id: store.telegram_chat_id,
           parse_mode: 'HTML',
           text: caption,
-          reply_markup: {
-            inline_keyboard: [
-              [
-                { text: '✅ Confirm payment', callback_data: `confirm:${order.id}` },
-                { text: '❌ Reject', callback_data: `reject:${order.id}` },
-              ],
-            ],
-          },
+          reply_markup: paymentConfirmKeyboard(lang, order.id),
         }),
       });
 

@@ -31,8 +31,11 @@ phone alerts and one-tap payment confirmation.
    curl "https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://jdcsyjukrxtgzduzhngh.supabase.co/functions/v1/notify-order"
    ```
 
-4. **Merchant self-service:** the store owner messages `@dokan_bot`, gets their numeric chat ID back,
-   and pastes it into **Dashboard → Branding → Telegram ID**.
+4. **Merchant self-service:** the store owner sends `/start` to `@dokan_bot`, picks **English** or
+   **বাংলা**, and gets their numeric chat ID back in that language. They paste it into
+   **Dashboard → Branding → Telegram ID**. The choice is stored per chat in
+   `telegram_chat_languages` and used for all later bot messages (order alerts, payment
+   confirm/reject, low-stock, admin actions). Sending `/language` shows the picker again.
    You (the admin) get *your* ID the same way — that's the `ADMIN_CHAT_ID` from step 2.
 
 ---
