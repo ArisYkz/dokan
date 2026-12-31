@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ProductImageRow } from "@/types/store";
+import type { Database } from "@/integrations/supabase/types";
 import { deleteStorageFile, deleteStorageFiles } from "@/lib/storageCleanup";
 import { slugifyProductName } from "@/lib/normalizeSlug";
 
@@ -543,6 +544,56 @@ export const fetchProductMeta = async (productIds: string[]) => {
   }, {} as Record<string, Array<{ variant_type: string; variant_value: string; price_adjustment: number }>>) || {};
 
   return { images, variants };
+};
+
+/**
+ * Storefront single-round-trip loader: products with their images and variants
+ * embedded in one query (replaces products → meta waterfall).
+ */
+export const fetchStoreProductsWithMeta = async (storeId: string) => {
+  const { data, error } = await supabase
+    .from("products")
+    .select("*, product_images(image_url, position), product_variants(variant_type, variant_value, price_adjustment, position)")
+    .eq("store_id", storeId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+
+  type EmbeddedImage = { image_url: string; position: number | null };
+  type EmbeddedVariant = { variant_type: string; variant_value: string; price_adjustment: number | null; position: number | null };
+  type ProductWithMeta = Record<string, unknown> & {
+    id: string;
+    product_images?: EmbeddedImage[] | null;
+    product_variants?: EmbeddedVariant[] | null;
+  };
+
+  const rows = (data || []) as unknown as ProductWithMeta[];
+  const products = rows.map((row) => {
+    const product = { ...row };
+    delete product.product_images;
+    delete product.product_variants;
+    return product;
+  });
+  const images: Record<string, string[]> = {};
+  const variants: Record<string, Array<{ variant_type: string; variant_value: string; price_adjustment: number }>> = {};
+
+  rows.forEach((row) => {
+    const imgs = [...(row.product_images || [])].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+    if (imgs.length > 0) images[row.id] = imgs.map((img) => img.image_url);
+    const vars = [...(row.product_variants || [])].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+    if (vars.length > 0) {
+      variants[row.id] = vars.map((v) => ({
+        variant_type: v.variant_type,
+        variant_value: v.variant_value,
+        price_adjustment: v.price_adjustment || 0,
+      }));
+    }
+  });
+
+  return {
+    products: products as unknown as Database["public"]["Tables"]["products"]["Row"][],
+    images,
+    variants,
+  };
 };
 
 /**

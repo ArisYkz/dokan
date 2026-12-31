@@ -16,18 +16,18 @@ import {
 import translations from "@/constants/translations";
 
 // ─── Additional formatPrice edge cases ───────────────────────────
-describe("formatPrice edge cases", () => {
+describe("formatPrice edge cases (English)", () => {
   it("formats zero", () => {
-    expect(formatPrice(0)).toBe("0 ৳");
+    expect(formatPrice(0, "en")).toBe("0 ৳");
   });
 
   it("formats small integer values", () => {
-    expect(formatPrice(500)).toBe("500 ৳");
-    expect(formatPrice(1)).toBe("1 ৳");
+    expect(formatPrice(500, "en")).toBe("500 ৳");
+    expect(formatPrice(1, "en")).toBe("1 ৳");
   });
 
   it("formats thousand-separated values", () => {
-    const result = formatPrice(12000);
+    const result = formatPrice(12000, "en");
     expect(result).toContain("৳");
     // Strip all non-digit characters to verify the number is present
     const digits = result.replace(/[^\d]/g, "");
@@ -35,23 +35,35 @@ describe("formatPrice edge cases", () => {
   });
 
   it("formats large values", () => {
-    const result = formatPrice(1_000_000);
+    const result = formatPrice(1_000_000, "en");
     expect(result).toContain("৳");
     const digits = result.replace(/[^\d]/g, "");
     expect(digits).toContain("1000000");
   });
 
   it("formats decimal values", () => {
-    // formatPrice uses Intl.NumberFormat("bn-BD") which rounds to integer
+    // formatPrice uses Intl.NumberFormat which rounds to integer
     // since no minimumFractionDigits are set.
-    const result = formatPrice(99.9);
+    const result = formatPrice(99.9, "en");
     expect(result).toContain("৳");
   });
 
   it("formats negative values", () => {
-    const result = formatPrice(-500);
+    const result = formatPrice(-500, "en");
     expect(result).toContain("৳");
     expect(result).toContain("500");
+  });
+});
+
+describe("formatPrice (Bangla)", () => {
+  it("uses Bengali numerals when language is bn", () => {
+    expect(formatPrice(0, "bn")).toBe("০ ৳");
+    expect(formatPrice(500, "bn")).toBe("৫০০ ৳");
+    expect(formatPrice(1200, "bn")).toBe("১,২০০ ৳");
+  });
+
+  it("formats negative values in Bengali numerals", () => {
+    expect(formatPrice(-500, "bn")).toBe("-৫০০ ৳");
   });
 });
 

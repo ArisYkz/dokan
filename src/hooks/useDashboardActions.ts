@@ -217,6 +217,7 @@ export const useDashboardActions = ({
         hero_image_url: brandForm.hero_image_url,
         hero_title: brandForm.hero_title,
         hero_subtitle: brandForm.hero_subtitle,
+        offer_feed: brandForm.offer_feed.trim() || null,
         logo_url: brandForm.logo_url,
         payment_qr_image: brandForm.payment_qr_image,
         payment_phone: brandForm.payment_phone,

@@ -9,7 +9,7 @@ import { useLabels } from "@/hooks/useLabels";
 import { useTranslation } from "react-i18next";
 import StarRating from "@/components/StarRating";
 import { normalizePaymentMethods, WALLET_KEYS, type WalletKey } from "@/constants/paymentMethods";
-import { NO_PAYMENT_METHODS, CONFIRMED_STATUSES } from "@/constants/business";
+import { NO_PAYMENT_METHODS } from "@/constants/business";
 import { downloadInvoicePdf } from "@/lib/invoice";
 import type { OrderRow } from "@/types/store";
 
@@ -591,15 +591,13 @@ const OrderTracking = () => {
               <p className="font-mono text-lg font-bold">{formatPrice(order.total_price)}</p>
             </div>
           </div>
-          {CONFIRMED_STATUSES.includes(order.status) && (
-            <button
-              onClick={handleDownloadInvoice}
-              className="w-full flex items-center justify-center gap-2 px-6 py-3 border border-border text-sm tracking-wide uppercase rounded-none hover:bg-muted transition-colors font-mono"
-            >
-              <FileDown className="w-4 h-4" />
-              {TRACKING.DOWNLOAD_INVOICE}
-            </button>
-          )}
+          <button
+            onClick={handleDownloadInvoice}
+            className="w-full flex items-center justify-center gap-2 px-6 py-3 border border-border text-sm tracking-wide uppercase rounded-none hover:bg-muted transition-colors font-mono"
+          >
+            <FileDown className="w-4 h-4" />
+            {TRACKING.DOWNLOAD_INVOICE}
+          </button>
         </motion.div>
 
         {/* Contact Seller - Dynamic Platform */}

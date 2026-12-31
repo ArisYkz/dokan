@@ -281,6 +281,9 @@ const en: TranslationMap = {
     HERO_BANNER: "Hero Banner",
     HERO_IMAGE_DESC: "Background image at the top of the store page",
     UPLOAD_HERO: "Upload hero image", HERO_TITLE: "Hero Title", SUBTITLE: "Subtitle",
+    OFFER_FEED: "Offer Headline",
+    OFFER_FEED_DESC: "Shows as a scrolling headline on your storefront. One offer per line.",
+    OFFER_FEED_PLACEHOLDER: "Eid Sale — 20% off everything\nFree delivery on orders above 2000৳",
     LOGO: "Store Logo", LOGO_DESC: "Your brand mark — shown under the hero title", UPLOAD_LOGO: "Upload logo",
     STORE_INFO: "Store Info", DESCRIPTION: "Description",
     SOCIAL_NETWORKS: "Social Networks",
@@ -376,6 +379,7 @@ const en: TranslationMap = {
     VALUE_PLACEHOLDER: "Value (e.g. Organic Cotton)", ACTIVE_VARIANTS: "Active variants:",
     COLOR_PLACEHOLDER: "Enter color name", BOX_QTY_PLACEHOLDER: "e.g. 6, 12, 24",
     CUSTOM_SIZE_PLACEHOLDER: "Custom size (e.g. 3XL)",
+    RECENT_COLORS: "Previously used colors",
   },
   BULK_UPLOAD: {
     PREVIEW: "Preview",
@@ -511,6 +515,8 @@ const en: TranslationMap = {
     OPTIMIZING: "Optimizing...",
     UPLOADING: "Uploading...",
     CROP_UPLOAD: "Crop & Upload",
+    UPLOAD_FULL: "Upload full image",
+    CROP_HINT: "Upload the full image to keep everything visible, or crop it to the frame.",
   },
   VERIFICATION: {
     PRODUCTS_BLOCKED_MISMATCH: "Product management is temporarily blocked: your store's verification data doesn't match our records.",
@@ -948,6 +954,9 @@ const bn: TranslationMap = {
     HERO_BANNER: "হিরো ব্যানার",
     HERO_IMAGE_DESC: "দোকানের পেজের উপরে ব্যাকগ্রাউন্ড ছবি",
     UPLOAD_HERO: "হিরো ছবি আপলোড করুন", HERO_TITLE: "হিরো শিরোনাম", SUBTITLE: "সাবটাইটেল",
+    OFFER_FEED: "অফার হেডলাইন",
+    OFFER_FEED_DESC: "আপনার দোকানের উপরে চলমান হেডলাইন হিসেবে দেখাবে। প্রতি লাইনে একটি অফার লিখুন।",
+    OFFER_FEED_PLACEHOLDER: "ঈদ অফার — সব পণ্যে ২০% ছাড়\n২০০০৳+ অর্ডারে ফ্রি ডেলিভারি",
     LOGO: "দোকানের লোগো", LOGO_DESC: "আপনার ব্র্যান্ড মার্ক — হিরো শিরোনামের নিচে দেখানো হয়", UPLOAD_LOGO: "লোগো আপলোড করুন",
     STORE_INFO: "দোকানের তথ্য", DESCRIPTION: "বিবরণ",
     SOCIAL_NETWORKS: "সোশ্যাল নেটওয়ার্ক",
@@ -1043,6 +1052,7 @@ const bn: TranslationMap = {
     VALUE_PLACEHOLDER: "মান (যেমন: অর্গানিক কটন)", ACTIVE_VARIANTS: "সক্রিয় ভেরিয়েন্ট:",
     COLOR_PLACEHOLDER: "রঙের নাম লিখুন", BOX_QTY_PLACEHOLDER: "যেমন: ৬, ১২, ২৪",
     CUSTOM_SIZE_PLACEHOLDER: "কাস্টম সাইজ (যেমন: 3XL)",
+    RECENT_COLORS: "আগে ব্যবহৃত রঙ",
   },
   BULK_UPLOAD: {
     PREVIEW: "প্রিভিউ",
@@ -1178,6 +1188,8 @@ const bn: TranslationMap = {
     OPTIMIZING: "অপটিমাইজ হচ্ছে...",
     UPLOADING: "আপলোড হচ্ছে...",
     CROP_UPLOAD: "ক্রপ ও আপলোড করুন",
+    UPLOAD_FULL: "পূর্ণ ছবি আপলোড করুন",
+    CROP_HINT: "সবকিছু অক্ষুণ্ণ রাখতে পূর্ণ ছবি আপলোড করুন, অথবা ফ্রেমে ক্রপ করুন।",
   },
   VERIFICATION: {
     PRODUCTS_BLOCKED_MISMATCH: "পণ্য ব্যবস্থাপনা সাময়িকভাবে বন্ধ আছে: আপনার দোকানের যাচাইকরণ তথ্য আমাদের রেকর্ডের সাথে মেলে না।",

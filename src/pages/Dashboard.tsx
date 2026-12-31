@@ -115,7 +115,7 @@ const Dashboard = () => {
 
   const [brandForm, setBrandForm] = useState<BrandFormState>({
     name: "", slug: "", instagram: "", tiktok_handle: "", telegram_chat_id: "", telegram_username: "", facebook: "",
-    hero_image_url: null, hero_title: "", hero_subtitle: "", logo_url: null,
+    hero_image_url: null, hero_title: "", hero_subtitle: "", offer_feed: "", logo_url: null,
     payment_qr_image: null,
     payment_phone: "", payment_name: "",
     whatsapp_phone: "",
@@ -144,6 +144,7 @@ const Dashboard = () => {
       hero_image_url: store.hero_image_url || null,
       hero_title: store.hero_title || "",
       hero_subtitle: store.hero_subtitle || "",
+      offer_feed: store.offer_feed || "",
       logo_url: store.logo_url || null,
       payment_qr_image: store.payment_qr_image || null,
       payment_phone: store.payment_phone || "",

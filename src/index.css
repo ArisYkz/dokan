@@ -57,11 +57,11 @@
     --footer-fg: 50 14% 96%;
     --nav-bg: 48 8% 84%;
     --nav-fg: 0 0% 15%;
-    /* Typography */
-    --font-display: 'Spectral', Georgia, serif;
-    --font-heading: 'Spectral', Georgia, serif;
-    --font-body: 'Manrope', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    /* Typography — Hind Siliguri supplies Bengali glyphs and numerals */
+    --font-display: 'Spectral', 'Hind Siliguri', Georgia, serif;
+    --font-heading: 'Spectral', 'Hind Siliguri', Georgia, serif;
+    --font-body: 'Manrope', 'Hind Siliguri', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Hind Siliguri', monospace;
 
     /* Sidebar — matches card background */
     --sidebar-background: 48 12% 92%;
@@ -229,3 +229,20 @@
 }
 /* 如果你想保留一点点意大利风格的斜体，可以加 italic，但建议少用 */
 /* sidebar-surface is now registered in tailwind.config.ts as warm.surface */
+
+/* Storefront offer headline ticker */
+@keyframes offer-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.offer-marquee {
+  animation: offer-marquee var(--offer-duration, 28s) linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .offer-marquee {
+    animation: none;
+  }
+}

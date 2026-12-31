@@ -45,11 +45,12 @@ describe("buildInvoiceHtml", () => {
     expect(html).not.toContain("<img");
   });
 
-  it("shows subtotal, delivery charge and grand total; no discount line when none", () => {
+  it("shows subtotal, tax and grand total; no discount line when none", () => {
     const html = buildInvoiceHtml(makeOrder(), "My Store", {});
     expect(html).toContain("Subtotal");
     expect(html).toContain("1,000 ৳");
-    expect(html).toContain("Delivery Charge");
+    expect(html).toContain("Tax");
+    expect(html).not.toContain("Delivery Charge");
     expect(html).toContain("100 ৳");
     expect(html).toContain("1,100 ৳"); // grand total
     expect(html).not.toContain("Discount");

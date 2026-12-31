@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef, lazy, Suspense } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import { ShoppingBag, Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getThemeStyleVars } from "@/lib/storeThemes";
@@ -22,6 +22,7 @@ import CategoryFilter from "@/components/dashboard/CategoryFilter";
 import StoreHero from "@/components/StoreHero";
 import StoreFooter from "@/components/StoreFooter";
 import ProductGridSection from "@/components/ProductGridSection";
+import OfferTicker from "@/components/OfferTicker";
 import type { StoreRow, Product, CartItem } from "@/types/store";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -33,7 +34,7 @@ import { useStorefrontStore, useStorefrontProducts } from "@/hooks/queries/useSt
 
 // Lazy-load heavy components
 const ProductDetail = lazy(() => import("@/components/ProductDetail"));
-import CheckoutSheet from "@/components/CheckoutSheet";
+const CheckoutSheet = lazy(() => import("@/components/CheckoutSheet"));
 const ReportStoreDrawer = lazy(() => import("@/components/ReportStoreDrawer"));
 
 type ProductWithCategory = Product & {
@@ -313,17 +314,20 @@ const StoreFront = () => {
         </div>
       </header>
 
+      {/* Offer headline ticker (only when the merchant entered offers) */}
+      <OfferTicker text={store.offer_feed} />
+
       {/* Hero */}
       <StoreHero store={store} />
 
       {/* Products */}
-      <section className="py-6 md:py-8">
+      <section className="pt-3 pb-6 md:pt-5 md:pb-8">
         <div className="container">
-          <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="font-mono text-[11px] tracking-[0.25em] uppercase text-muted-foreground mb-6">
+          <p className="font-mono text-base md:text-xl font-bold tracking-[0.18em] uppercase text-foreground mb-3 md:mb-4">
             {STOREFRONT.COLLECTION}
-          </motion.p>
+          </p>
 
-          <div className="mb-6">
+          <div className="mb-3 md:mb-4">
             <ActionBar
               sortConfig={sortConfig}
               onSortChange={handleSortChange}
@@ -383,25 +387,27 @@ const StoreFront = () => {
 
       <AnimatePresence>
         {showCheckout && cart.length > 0 && store && (
-          <CheckoutSheet
-            cart={cart}
-            onClose={() => setShowCheckout(false)}
-            onUpdateQuantity={updateQuantity}
-            onRemove={removeFromCart}
-            clearCart={clearCart}
-            onOrderComplete={(orderId) => {
-              setShowCheckout(false);
-              navigate(`/success?store=${slug}&orderId=${orderId}`);
-            }}
-            storeId={store.id}
-            storeName={store.name}
-            taxEnabled={store.tax_enabled}
-            taxPercent={store.tax_percent}
-            paymentMethods={store.payment_methods}
-            deliveryCarriers={store.delivery_carriers}
-            paymentQrImage={store.payment_qr_image}
-            paymentPhone={store.payment_phone}
-          />
+          <Suspense fallback={null}>
+            <CheckoutSheet
+              cart={cart}
+              onClose={() => setShowCheckout(false)}
+              onUpdateQuantity={updateQuantity}
+              onRemove={removeFromCart}
+              clearCart={clearCart}
+              onOrderComplete={(orderId) => {
+                setShowCheckout(false);
+                navigate(`/success?store=${slug}&orderId=${orderId}`);
+              }}
+              storeId={store.id}
+              storeName={store.name}
+              taxEnabled={store.tax_enabled}
+              taxPercent={store.tax_percent}
+              paymentMethods={store.payment_methods}
+              deliveryCarriers={store.delivery_carriers}
+              paymentQrImage={store.payment_qr_image}
+              paymentPhone={store.payment_phone}
+            />
+          </Suspense>
         )}
       </AnimatePresence>
     </div>

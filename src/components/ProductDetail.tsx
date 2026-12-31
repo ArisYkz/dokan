@@ -92,7 +92,7 @@ const ProductDetail = forwardRef<HTMLDivElement, ProductDetailProps>(
             <div className="p-6 md:p-8 space-y-4">
               <div>
                 <h2 className="font-body text-lg font-semibold tracking-[0.12em] uppercase">{product.name}</h2>
-                <span className="font-mono text-base md:text-lg text-foreground/70 mt-1 block">{formatPrice(finalPrice)}</span>
+                <span className="font-mono text-base md:text-lg text-foreground mt-1 block">{formatPrice(finalPrice)}</span>
               </div>
               <p className="text-muted-foreground leading-relaxed max-w-prose text-sm">{product.description}</p>
               {reviewCount > 0 && (

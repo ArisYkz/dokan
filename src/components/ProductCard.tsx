@@ -2,8 +2,8 @@ import { useState, memo } from "react";
 import { motion } from "framer-motion";
 import { ShoppingBag } from "lucide-react";
 import type { Product } from "@/data/mockProducts";
-import dokanLogo from "@/assets/dokan-logo.webp";
 import { isPlaceholder, getPlaceholderImage } from "@/lib/placeholders";
+import { formatPrice } from "@/lib/format";
 import { useLabels } from "@/hooks/useLabels";
 import SmartImage from "@/components/ui/SmartImage";
 
@@ -14,9 +14,6 @@ interface ProductCardProps {
   onQuickAdd?: (product: Product) => void;
   isPaused?: boolean;
 }
-
-const formatPrice = (price: number) =>
-  new Intl.NumberFormat("bn-BD", { numberingSystem: "latn" }).format(price) + " ৳";
 
 const ProductCard = memo(({ product, index, onSelect, onQuickAdd, isPaused }: ProductCardProps) => {
   const { PRODUCT } = useLabels();
@@ -31,7 +28,7 @@ const ProductCard = memo(({ product, index, onSelect, onQuickAdd, isPaused }: Pr
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
+      initial={isAboveFold ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
       transition={{
@@ -65,10 +62,6 @@ const ProductCard = memo(({ product, index, onSelect, onQuickAdd, isPaused }: Pr
             skeletonClassName="bg-muted/50"
             transitionDuration={700}
           />
-          <div className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 bg-[hsl(var(--background)/0.7)] backdrop-blur-sm px-1.5 py-0.5 rounded-sm z-10">
-            <img src={dokanLogo} alt="" className="h-2.5 dark:invert opacity-50" />
-            <span className="text-[8px] font-mono tracking-wide text-[hsl(var(--muted-foreground)/0.7)] uppercase">Powered by Dokan</span>
-          </div>
         </div>
 
         {/* Info area */}
@@ -80,7 +73,7 @@ const ProductCard = memo(({ product, index, onSelect, onQuickAdd, isPaused }: Pr
             <span className="font-mono text-[11px] text-muted-foreground">
               {product.stock > 0 ? `× ${product.stock}` : 'Sold out'}
             </span>
-            <span className="font-mono text-sm md:text-base font-semibold text-[hsl(var(--highlight))]">
+            <span className="font-mono text-sm md:text-base font-semibold text-[hsl(var(--foreground))]">
               {formatPrice(product.price)}
             </span>
           </div>

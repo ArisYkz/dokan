@@ -71,6 +71,7 @@ const ImageCropUpload = ({
   const [uploading, setUploading] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedArea, setCroppedArea] = useState<Area | null>(null);
@@ -80,6 +81,14 @@ const ImageCropUpload = ({
     setCroppedArea(areaPixels);
   }, []);
 
+  const closeCropDialog = () => {
+    setCropSrc(null);
+    setSelectedFile(null);
+    setCrop({ x: 0, y: 0 });
+    setZoom(1);
+    setCroppedArea(null);
+  };
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -87,39 +96,34 @@ const ImageCropUpload = ({
       toast.error(`${ERROR_CODES.IMG_001}: File must not exceed 10MB`);
       return;
     }
+    setSelectedFile(file);
+    setCrop({ x: 0, y: 0 });
+    setZoom(1);
     const reader = new FileReader();
     reader.onload = () => setCropSrc(reader.result as string);
     reader.readAsDataURL(file);
     if (inputRef.current) inputRef.current.value = "";
   };
 
-  const handleCropConfirm = async () => {
-    if (!cropSrc || !croppedArea) return;
+  // Shared optimize + upload step. `source` is either the original file
+  // (upload full image, keeps the whole frame) or the cropped blob.
+  const processAndUpload = async (source: File | Blob, originalSize: number) => {
     setOptimizing(true);
     try {
-      // Step 1: Crop
-      const croppedBlob = await getCroppedBlob(cropSrc, croppedArea);
-      
       let blob: Blob;
       let fileName: string;
-      let originalSize: number;
       let optimizedSize: number;
 
-      // Step 2: Process based on image type
       if (imageType === 'banner' || imageType === 'logo') {
-        // Use specialized preprocessing for banners/logos
-        const croppedFile = new File([croppedBlob], 'cropped.png', { type: 'image/png' });
-        const processedFile = await preprocessStoreImage(croppedFile, imageType);
+        const sourceFile = source instanceof File ? source : new File([source], 'cropped.png', { type: 'image/png' });
+        const processedFile = await preprocessStoreImage(sourceFile, imageType);
         blob = processedFile;
         fileName = processedFile.name;
-        originalSize = croppedBlob.size;
         optimizedSize = processedFile.size;
       } else {
-        // Use standard optimization for product images
-        const result = await optimizeImage(croppedBlob);
+        const result = await optimizeImage(source);
         blob = result.blob;
         fileName = result.fileName;
-        originalSize = result.originalSize;
         optimizedSize = result.optimizedSize;
       }
 
@@ -146,7 +150,7 @@ const ImageCropUpload = ({
 
       const { data } = supabase.storage.from(bucket).getPublicUrl(filePath);
       onUpload(data.publicUrl);
-      setCropSrc(null);
+      closeCropDialog();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       toast.error(`${ERROR_CODES.IMG_002}: ${message}`);
@@ -154,6 +158,25 @@ const ImageCropUpload = ({
       setUploading(false);
       setOptimizing(false);
     }
+  };
+
+  const handleCropConfirm = async () => {
+    if (!cropSrc || !croppedArea) return;
+    setOptimizing(true);
+    try {
+      const croppedBlob = await getCroppedBlob(cropSrc, croppedArea);
+      await processAndUpload(croppedBlob, croppedBlob.size);
+    } catch (err: unknown) {
+      setOptimizing(false);
+      const message = err instanceof Error ? err.message : String(err);
+      toast.error(`${ERROR_CODES.IMG_002}: ${message}`);
+    }
+  };
+
+  // Skip cropping entirely — nothing gets cut off.
+  const handleUploadFull = async () => {
+    if (!selectedFile) return;
+    await processAndUpload(selectedFile, selectedFile.size);
   };
 
   const handleRemove = async () => {
@@ -172,7 +195,7 @@ const ImageCropUpload = ({
       {/* Crop modal — nested Radix Dialog so it stays clickable and doesn't
           dismiss an outer Sheet (a raw portaled div counts as "outside" and
           closes the parent product sheet) */}
-      <Dialog open={!!cropSrc} onOpenChange={(open) => { if (!open) setCropSrc(null); }}>
+      <Dialog open={!!cropSrc} onOpenChange={(open) => { if (!open) closeCropDialog(); }}>
         <DialogContent className="bg-card p-0 gap-0 w-full max-w-lg overflow-hidden">
           <DialogTitle className="sr-only">{resolvedLabel}</DialogTitle>
           <div className="relative h-72 md:h-96 bg-muted">
@@ -201,19 +224,31 @@ const ImageCropUpload = ({
                 className="flex-1 accent-primary"
               />
             </div>
-            <div className="flex gap-2">
+            <p className="text-xs text-muted-foreground">
+              {IMAGE_UPLOAD.CROP_HINT}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleUploadFull}
+                disabled={uploading || optimizing || !selectedFile}
+                className="flex-1 bg-primary text-primary-foreground py-2.5 text-sm tracking-wide uppercase rounded-sm hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {(uploading || optimizing) ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                {optimizing ? IMAGE_UPLOAD.OPTIMIZING : uploading ? IMAGE_UPLOAD.UPLOADING : IMAGE_UPLOAD.UPLOAD_FULL}
+              </button>
               <button
                 type="button"
                 onClick={handleCropConfirm}
                 disabled={uploading || optimizing || !croppedArea}
-                className="flex-1 bg-primary text-primary-foreground py-2.5 text-sm tracking-wide uppercase rounded-sm hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+                className="flex-1 border border-border py-2.5 text-sm tracking-wide uppercase rounded-sm hover:bg-muted transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
               >
-                {(uploading || optimizing) ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crop className="w-4 h-4" />}
-                {optimizing ? IMAGE_UPLOAD.OPTIMIZING : uploading ? IMAGE_UPLOAD.UPLOADING : IMAGE_UPLOAD.CROP_UPLOAD}
+                <Crop className="w-4 h-4" />
+                {IMAGE_UPLOAD.CROP_UPLOAD}
               </button>
               <button
                 type="button"
-                onClick={() => setCropSrc(null)}
+                onClick={closeCropDialog}
                 className="px-4 py-2.5 text-sm border border-border rounded-sm hover:bg-muted transition-colors"
               >
                 Cancel

@@ -1,12 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchStoreBySlug } from "@/services/storeService";
-import { fetchStoreProducts, fetchProductMeta } from "@/services/productService";
+import { fetchStoreProductsWithMeta } from "@/services/productService";
 import { supabase } from "@/integrations/supabase/client";
 import type { StoreRow } from "@/types/store";
-import type { Database } from "@/integrations/supabase/types";
 import type { VariantRow } from "@/services/variantService";
-
-type ProductRowFromDB = Pick<Database["public"]["Tables"]["products"]["Row"], "id" | "name" | "price" | "description" | "image_url" | "stock" | "category" | "created_at">;
 
 export const useStorefrontStore = (slug: string | undefined) =>
   useQuery({
@@ -23,15 +20,8 @@ export const useStorefrontProducts = (storeId: string | undefined) =>
   useQuery({
     queryKey: ["storefront-products", storeId],
     queryFn: async () => {
-      const products = await fetchStoreProducts(storeId!);
-      let images: Record<string, string[]> = {};
-      let variants: Record<string, VariantRow[]> = {};
-      if (products.length > 0) {
-        const meta = await fetchProductMeta(products.map((p: ProductRowFromDB) => p.id));
-        images = meta.images;
-        variants = meta.variants;
-      }
-      return { products, images, variants };
+      const { products, images, variants } = await fetchStoreProductsWithMeta(storeId!);
+      return { products, images, variants: variants as Record<string, VariantRow[]> };
     },
     enabled: !!storeId,
     staleTime: 30_000,

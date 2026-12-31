@@ -1,9 +1,9 @@
 import imageCompression from "browser-image-compression";
 
-// Production-optimized settings for LCP < 1.5s
-const MAX_DIMENSION = 1080; // Max width/height for product images
-const MAX_FILE_SIZE_MB = 0.5; // Target: 500KB max per image
-const QUALITY = 0.8; // Balance between quality and file size
+// Product image quality settings: sharp photos, targeting ~250–350KB WebP output
+const MAX_DIMENSION = 1600; // Keep detail for zoom / retina product views
+const MAX_FILE_SIZE_MB = 0.35; // Upper bound ~350KB per product image
+const QUALITY = 0.9; // High starting quality; compressor only lowers if over the cap
 
 // Banner and Logo specific settings
 const BANNER_MAX_WIDTH = 1200;
@@ -58,13 +58,13 @@ export async function preprocessStoreImage(
 }
 
 /**
- * Optimize an image file: resize to max 1080px, convert to WebP at 75% quality, max 200KB.
+ * Optimize an image file: resize to max 1600px, convert to WebP at ~90% quality, max 350KB.
  * Returns a { blob, fileName } ready for upload.
- * 
+ *
  * Features:
  * - Converts JPG/PNG/HEIC to WebP format
- * - Resizes to max 1080x1080px (sufficient for Retina displays)
- * - Compresses to < 200KB target
+ * - Resizes to max 1600x1600px (sharp for zoom / Retina displays)
+ * - Caps output around 350KB (typically 250–350KB for detailed photos)
  * - Uses Web Worker for non-blocking compression
  */
 export async function optimizeImage(
@@ -77,11 +77,11 @@ export async function optimizeImage(
   const compressed = await imageCompression(
     file instanceof File ? file : new File([file], "image.jpg", { type: file.type || "image/png" }),
     {
-      maxSizeMB: MAX_FILE_SIZE_MB, // Target: 200KB
-      maxWidthOrHeight: MAX_DIMENSION, // Max: 1080px
+      maxSizeMB: MAX_FILE_SIZE_MB, // Cap: ~350KB
+      maxWidthOrHeight: MAX_DIMENSION, // Max: 1600px
       useWebWorker: true, // Non-blocking compression
       fileType: "image/webp", // Force WebP format
-      initialQuality: QUALITY, // 75% quality
+      initialQuality: QUALITY, // 90% quality
       alwaysKeepResolution: false, // Allow downscaling
     }
   );

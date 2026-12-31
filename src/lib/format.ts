@@ -1,4 +1,5 @@
 import type { OrderRow } from "@/types/store";
+import i18n from "@/lib/i18n";
 const STATUS_LABELS: Record<string, string> = {
   new: "New", awaiting_verification: "Awaiting Verification",
   paid_confirmed: "Payment Confirmed", payment_rejected: "Payment Not Received",
@@ -19,9 +20,10 @@ export {
   FILTER_STATUS_MAP as filterStatuses,
 } from "@/constants/business";
 
-/** Format a numeric price to Bangladeshi Taka display string */
-export const formatPrice = (price: number) =>
-  new Intl.NumberFormat("bn-BD", { numberingSystem: "latn" }).format(price) + " ৳";
+/** Format a numeric price to Bangladeshi Taka display string.
+ *  Bangla UI shows Bengali numerals (১,২০০ ৳); English UI shows Latin digits. */
+export const formatPrice = (price: number, language: string = i18n.language) =>
+  new Intl.NumberFormat(language === "bn" ? "bn-BD" : "en-US").format(price) + " ৳";
 
 /** Human-readable status label (English) */
 export const statusLabel = (status: string): string =>

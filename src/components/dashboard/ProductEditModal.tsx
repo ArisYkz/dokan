@@ -1,13 +1,13 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Plus, Trash2, X, Image as ImageIcon, ChevronDown, ChevronUp } from "lucide-react";
 import { toast } from "sonner";
 import ImageCropUpload from "@/components/ImageCropUpload";
+import ImageLightbox from "@/components/ImageLightbox";
 import VariantManager, { type VariantItem } from "@/components/VariantManager";
 import ConfirmModal from "@/components/dashboard/ConfirmModal";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetOverlay } from "@/components/ui/sheet";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { ProductRow, ProductFormState } from "@/types/store";
 import { FREE_PRODUCT_LIMIT, FREE_IMAGE_LIMIT, PRO_IMAGE_LIMIT, FREE_CATEGORY_LIMIT } from "@/lib/format";
@@ -22,6 +22,7 @@ import {
   deleteProduct,
 } from "@/services/productService";
 import { saveCategories, deleteCategory } from "@/services/categoryService";
+import { fetchStoreColorValues } from "@/services/variantService";
 
 interface ProductEditModalProps {
   open: boolean;
@@ -54,7 +55,7 @@ const ProductEditModal = ({
   onSave,
   productImages = {},
 }: ProductEditModalProps) => {
-  const { ACTIONS, MESSAGES, PRODUCT, PRODUCTS_TAB, ERRORS, CONFIRM } = useLabels();
+  const { ACTIONS, MESSAGES, PRODUCT, PRODUCTS_TAB, ERRORS, CONFIRM, COLOR_PRESETS } = useLabels();
   const [productForm, setProductForm] = useState<ProductFormState>({
     name: "",
     price: "",
@@ -77,8 +78,42 @@ const ProductEditModal = ({
   const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showAdvancedInfo, setShowAdvancedInfo] = useState(false);
-  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [rememberedColors, setRememberedColors] = useState<string[]>([]);
+
+  const colorsStorageKey = `dokan-custom-colors-${storeId}`;
+
+  const rememberColor = useCallback((raw: string) => {
+    const color = raw.trim();
+    if (!color) return;
+    setRememberedColors((prev) => {
+      if (prev.some((c) => c.toLowerCase() === color.toLowerCase())) return prev;
+      const next = [...prev, color];
+      try { localStorage.setItem(colorsStorageKey, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }, [colorsStorageKey]);
+
+  // Load remembered custom colours (local + any already saved on products in this store)
+  useEffect(() => {
+    if (!open) return;
+    let stored: string[] = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem(colorsStorageKey) || "[]");
+      if (Array.isArray(parsed)) stored = parsed.filter((c): c is string => typeof c === "string" && c.trim().length > 0);
+    } catch { /* ignore */ }
+    setRememberedColors(stored);
+    fetchStoreColorValues(storeId)
+      .then((dbColors) => {
+        const merged = [...stored];
+        dbColors.forEach((color) => {
+          if (!merged.some((c) => c.toLowerCase() === color.toLowerCase())) merged.push(color);
+        });
+        setRememberedColors(merged);
+      })
+      .catch(() => { /* suggestions are optional */ });
+  }, [open, storeId, colorsStorageKey]);
 
   const handleImageDragStart = (e: React.DragEvent, index: number) => {
     setDragIndex(index);
@@ -252,6 +287,11 @@ const ProductEditModal = ({
           await insertProductImages(productId, tempProductImages);
         }
       }
+
+      // Remember every colour used on this product for one-tap reuse later
+      tempVariants
+        .filter((v) => v.variant_type.toLowerCase() === "color")
+        .forEach((v) => rememberColor(v.variant_value));
 
       // Save variants
       await replaceProductVariants(
@@ -559,7 +599,7 @@ const ProductEditModal = ({
                     onDrop={(e) => handleImageDrop(e, i)}
                     onDragEnd={handleImageDragEnd}
                     className={`relative group aspect-square cursor-grab active:cursor-grabbing transition-opacity ${dragIndex === i ? 'opacity-40' : ''}`}
-                    onClick={() => { if (dragIndex === null) setLightboxImage(url); }}
+                    onClick={() => { if (dragIndex === null) setLightboxIndex(i); }}
                   >
                     <img src={url} alt="" className="w-full h-full object-cover rounded-sm pointer-events-none" />
                     {i === 0 && (
@@ -595,7 +635,15 @@ const ProductEditModal = ({
             </div>
 
             {/* Variants */}
-            <VariantManager variants={tempVariants} onChange={setTempVariants} isPro={isPro} />
+            <VariantManager
+              variants={tempVariants}
+              onChange={setTempVariants}
+              isPro={isPro}
+              rememberedColors={rememberedColors.filter(
+                (c) => !(COLOR_PRESETS as string[]).some((p) => p.toLowerCase() === c.toLowerCase()),
+              )}
+              onRememberColor={rememberColor}
+            />
 
             {/* Buttons */}
             <div className="flex justify-between items-center pt-4">
@@ -641,22 +689,14 @@ const ProductEditModal = ({
           variant="danger"
         />
       )}
-      {/* Lightbox — nested Dialog so clicks don't dismiss the product sheet */}
-      <Dialog open={!!lightboxImage} onOpenChange={(open) => { if (!open) setLightboxImage(null); }}>
-        <DialogContent
-          className="w-auto max-w-[95vw] border-0 bg-transparent p-0"
-          onClick={() => setLightboxImage(null)}
-        >
-          <DialogTitle className="sr-only">{PRODUCT.PRODUCT_IMAGES}</DialogTitle>
-          {lightboxImage && (
-            <img
-              src={lightboxImage}
-              alt=""
-              className="max-w-[95vw] max-h-[85vh] object-contain"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Lightbox — swipe through all product images */}
+      <ImageLightbox
+        open={lightboxIndex !== null}
+        images={tempProductImages}
+        startIndex={lightboxIndex ?? 0}
+        onClose={() => setLightboxIndex(null)}
+        title={PRODUCT.PRODUCT_IMAGES}
+      />
     </Sheet>
   );
 };

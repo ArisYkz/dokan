@@ -614,6 +614,18 @@ const BrandingTab = ({
                   />
                 </Field>
               </div>
+
+              {/* Offer headline ticker */}
+              <Field label={BRANDING.OFFER_FEED} hint={BRANDING.OFFER_FEED_DESC}>
+                <textarea
+                  value={brandForm.offer_feed}
+                  onChange={(e) => set("offer_feed", e.target.value)}
+                  maxLength={400}
+                  rows={2}
+                  className="w-full bg-transparent border border-border/50 rounded-none px-3 py-2 text-xs md:text-sm text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-ring/50 focus:ring-1 focus:ring-ring/20 transition-all duration-150 resize-y min-h-[64px]"
+                  placeholder={BRANDING.OFFER_FEED_PLACEHOLDER}
+                />
+              </Field>
             </div>
 
             {/* Divider */}

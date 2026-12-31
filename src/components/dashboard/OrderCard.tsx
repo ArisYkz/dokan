@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import { Link2, MessageCircle, Archive, Loader2, ChevronDown, FileDown, Trash2 } from "lucide-react";
 import type { OrderRow } from "@/types/store";
 import { formatPrice, statusColor } from "@/lib/format";
-import { CONFIRMED_STATUSES } from "@/constants/business";
 import { useLabels } from "@/hooks/useLabels";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { toast } from "sonner";
@@ -206,7 +205,7 @@ const OrderCard = React.memo(({ order, variant, onStatusChange, onCancelConfirm,
               <Link2 className="w-3 h-3" /> Tracking
             </a>
 
-            {onDownloadInvoice && CONFIRMED_STATUSES.includes(order.status) && (
+            {onDownloadInvoice && (
               <button
                 onClick={() => {
                   const now = Date.now();

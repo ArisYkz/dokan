@@ -24,6 +24,26 @@ export const fetchProductVariants = async (productId: string): Promise<VariantRo
 };
 
 /**
+ * Distinct colour names already used by any product in a store, so the
+ * dashboard can offer them as one-tap chips instead of making the merchant
+ * retype them for every product.
+ */
+export const fetchStoreColorValues = async (storeId: string): Promise<string[]> => {
+  const { data, error } = await supabase
+    .from("product_variants")
+    .select("variant_type, variant_value, products!inner(store_id)")
+    .eq("products.store_id", storeId);
+  if (error) throw error;
+  const values = new Map<string, string>();
+  (data || []).forEach((row) => {
+    if (String(row.variant_type).toLowerCase() !== "color") return;
+    const value = String(row.variant_value || "").trim();
+    if (value) values.set(value.toLowerCase(), value);
+  });
+  return Array.from(values.values());
+};
+
+/**
  * Replace all variants for a product.
  */
 export const replaceProductVariants = async (

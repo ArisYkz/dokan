@@ -6,19 +6,23 @@ import type { OrderRow } from "@/types/store";
 // ─── formatPrice ───────────────────────────────────────────────
 describe("formatPrice", () => {
   it("formats zero", () => {
-    expect(formatPrice(0)).toBe("0 ৳");
+    expect(formatPrice(0, "en")).toBe("0 ৳");
   });
 
   it("formats small values", () => {
-    expect(formatPrice(500)).toContain("500");
-    expect(formatPrice(500)).toContain("৳");
+    expect(formatPrice(500, "en")).toContain("500");
+    expect(formatPrice(500, "en")).toContain("৳");
   });
 
   it("formats large values with grouping", () => {
-    const result = formatPrice(12000);
+    const result = formatPrice(12000, "en");
     expect(result).toContain("৳");
     // Should contain some form of 12 000 or 12,000
     expect(result.replace(/\s/g, "").replace(/,/g, "")).toContain("12000");
+  });
+
+  it("uses Bengali numerals in Bangla", () => {
+    expect(formatPrice(500, "bn")).toBe("৫০০ ৳");
   });
 });
 

@@ -1,5 +1,5 @@
 import { jsPDF } from "jspdf";
-import { toPng } from "html-to-image";
+import { toJpeg } from "html-to-image";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPrice } from "@/lib/format";
 import type { OrderRow } from "@/types/store";
@@ -56,6 +56,8 @@ export const buildInvoiceHtml = (
   storeName: string,
   images: Record<string, string>,
 ): string => {
+  // Invoices keep Latin digits so they read consistently with the English labels.
+  const price = (n: number) => formatPrice(n, "en");
   const itemRows = order.order_items
     .map(
       (item) => `
@@ -63,7 +65,7 @@ export const buildInvoiceHtml = (
         <td class="img-cell">${images[item.product_id || ""] ? `<img src="${images[item.product_id || ""]}" />` : ""}</td>
         <td>${esc(item.product_name)}</td>
         <td class="num">${item.quantity}</td>
-        <td class="num">${formatPrice(item.product_price * item.quantity)}</td>
+        <td class="num">${price(item.product_price * item.quantity)}</td>
       </tr>`,
     )
     .join("");
@@ -82,7 +84,7 @@ export const buildInvoiceHtml = (
         <p class="oid">Order ID: #${esc(order.public_order_id)}</p>
         <span class="${statusBadgeClass(order.status)}">${esc(status)}</span>
         <p class="date">${esc(date)}</p>
-        <span class="total-pill">Total&nbsp;&nbsp;<b>${formatPrice(order.total_price)}</b></span>
+        <span class="total-pill">Total&nbsp;&nbsp;<b>${price(order.total_price)}</b></span>
 
         <h2>Customer Information</h2>
         <p class="row"><span class="lbl">Name:</span> ${esc(order.customer_name)}</p>
@@ -91,7 +93,7 @@ export const buildInvoiceHtml = (
 
         <h2>Order Information</h2>
         <p class="row"><span class="lbl">Payment:</span> ${payment ? `<span class="badge badge-teal">${esc(payment)}</span>` : "—"}</p>
-        ${order.tax_amount > 0 ? `<p class="row"><span class="lbl">Delivery Charge:</span> ${formatPrice(order.tax_amount)}</p>` : ""}
+        ${order.tax_amount > 0 ? `<p class="row"><span class="lbl">Tax:</span> ${price(order.tax_amount)}</p>` : ""}
       </div>
 
       <div class="card">
@@ -109,10 +111,10 @@ export const buildInvoiceHtml = (
         </table>
 
         <div class="totals">
-          <p><span>Subtotal</span><span class="num">${formatPrice(subtotal)}</span></p>
-          ${order.discount_amount > 0 ? `<p class="discount"><span>Discount${order.promo_code ? ` (${esc(order.promo_code)})` : ""}</span><span class="num">-${formatPrice(order.discount_amount)}</span></p>` : ""}
-          ${order.tax_amount > 0 ? `<p><span>Delivery Charge</span><span class="num">${formatPrice(order.tax_amount)}</span></p>` : ""}
-          <p class="grand"><span>Total</span><span class="num">${formatPrice(order.total_price)}</span></p>
+          <p><span>Subtotal</span><span class="num">${price(subtotal)}</span></p>
+          ${order.discount_amount > 0 ? `<p class="discount"><span>Discount${order.promo_code ? ` (${esc(order.promo_code)})` : ""}</span><span class="num">-${price(order.discount_amount)}</span></p>` : ""}
+          ${order.tax_amount > 0 ? `<p><span>Tax</span><span class="num">${price(order.tax_amount)}</span></p>` : ""}
+          <p class="grand"><span>Total</span><span class="num">${price(order.total_price)}</span></p>
         </div>
       </div>
 
@@ -150,7 +152,7 @@ export const buildInvoiceHtml = (
 /**
  * Build the invoice PDF for an order and trigger a browser download.
  * Content is rendered as HTML (system fonts — supports Bengali + ৳),
- * rasterized with html-to-image and placed on a PDF page.
+ * rasterized as JPEG with html-to-image and placed on a PDF page.
  */
 export const downloadInvoicePdf = async (order: OrderRow, storeName: string): Promise<void> => {
   const images = await fetchPrimaryImages(order.order_items.map((i) => i.product_id));
@@ -168,12 +170,14 @@ export const downloadInvoicePdf = async (order: OrderRow, storeName: string): Pr
 
   try {
     let dataUrl: string;
+    const capture = () =>
+      toJpeg(node, { pixelRatio: 2, quality: 0.92, backgroundColor: "#ffffff", skipFonts: true });
     try {
-      dataUrl = await toPng(node, { pixelRatio: 2, backgroundColor: "#ffffff", skipFonts: true });
+      dataUrl = await capture();
     } catch {
       // Retry without product images if an image fetch blocks rasterization
       node.innerHTML = buildInvoiceHtml(order, storeName, {});
-      dataUrl = await toPng(node, { pixelRatio: 2, backgroundColor: "#ffffff", skipFonts: true });
+      dataUrl = await capture();
     }
 
     const hMm = A4_W_MM * (node.offsetHeight / PAGE_W_PX);
@@ -181,7 +185,7 @@ export const downloadInvoicePdf = async (order: OrderRow, storeName: string): Pr
       hMm <= A4_H_MM
         ? new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" })
         : new jsPDF({ unit: "mm", format: [A4_W_MM, hMm], orientation: "portrait" });
-    pdf.addImage(dataUrl, "PNG", 0, 0, A4_W_MM, hMm);
+    pdf.addImage(dataUrl, "JPEG", 0, 0, A4_W_MM, hMm, undefined, "FAST");
     pdf.save(`invoice-${order.public_order_id}.pdf`);
   } finally {
     document.body.removeChild(wrapper);

@@ -12,11 +12,13 @@ interface VariantManagerProps {
   variants: VariantItem[];
   onChange: (variants: VariantItem[]) => void;
   isPro?: boolean;
+  rememberedColors?: string[];
+  onRememberColor?: (color: string) => void;
 }
 
 const SIZE_PRESETS = ["XS", "S", "M", "L", "XL", "XXL"];
 
-const VariantManager = ({ variants, onChange, isPro = true }: VariantManagerProps) => {
+const VariantManager = ({ variants, onChange, isPro = true, rememberedColors = [], onRememberColor }: VariantManagerProps) => {
   const { VARIANTS, COLOR_PRESETS, PRODUCTS_TAB } = useLabels();
   const [enableSize, setEnableSize] = useState(() => variants.some(v => v.variant_type === "Size"));
   const [enableColor, setEnableColor] = useState(() => variants.some(v => v.variant_type === "Color"));
@@ -48,6 +50,7 @@ const VariantManager = ({ variants, onChange, isPro = true }: VariantManagerProp
     const color = customColor.trim();
     if (!color) return;
     addVariant("Color", color);
+    onRememberColor?.(color);
     setCustomColor("");
   };
 
@@ -70,6 +73,7 @@ const VariantManager = ({ variants, onChange, isPro = true }: VariantManagerProp
     const value = customValue.trim();
     if (!type || !value) return;
     addVariant(type, value, parseInt(customPrice) || 0);
+    if (type.toLowerCase() === "color") onRememberColor?.(value);
     setCustomValue("");
     setCustomPrice("");
   };
@@ -171,6 +175,29 @@ const VariantManager = ({ variants, onChange, isPro = true }: VariantManagerProp
               );
             })}
           </div>
+          {/* Previously used custom colours — one tap instead of retyping */}
+          {rememberedColors.length > 0 && (
+            <div className="space-y-1.5 pt-1">
+              <p className="text-[10px] text-muted-foreground">{VARIANTS.RECENT_COLORS}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {rememberedColors.map(color => {
+                  const active = variants.some(v => v.variant_type === "Color" && v.variant_value === color);
+                  return (
+                    <button
+                      key={color} type="button"
+                      onClick={() => active
+                        ? onChange(variants.filter(v => !(v.variant_type === "Color" && v.variant_value === color)))
+                        : addVariant("Color", color)
+                      }
+                      className={`px-3 py-1.5 text-xs rounded-sm border transition-colors ${active ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"}`}
+                    >
+                      {color}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {/* Custom color input - Pro only */}
           {isPro && (
             <div className="flex gap-2 pt-1">
