@@ -57,11 +57,11 @@
     --footer-fg: 50 14% 96%;
     --nav-bg: 48 8% 84%;
     --nav-fg: 0 0% 15%;
-    /* Typography — Hind Siliguri supplies Bengali glyphs and numerals */
-    --font-display: 'Spectral', 'Hind Siliguri', Georgia, serif;
-    --font-heading: 'Spectral', 'Hind Siliguri', Georgia, serif;
-    --font-body: 'Manrope', 'Hind Siliguri', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', 'Hind Siliguri', monospace;
+    /* Typography — Noto Sans Bengali supplies Bangladeshi-standard Bengali glyphs and numerals */
+    --font-display: 'Spectral', 'Noto Sans Bengali', Georgia, serif;
+    --font-heading: 'Spectral', 'Noto Sans Bengali', Georgia, serif;
+    --font-body: 'Manrope', 'Noto Sans Bengali', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Noto Sans Bengali', monospace;
 
     /* Sidebar — matches card background */
     --sidebar-background: 48 12% 92%;

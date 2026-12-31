@@ -4,7 +4,7 @@ import { X, Minus, Plus } from "lucide-react";
 import ProductGallery from "@/components/ProductGallery";
 import VariantSelector from "@/components/VariantSelector";
 import StarRating from "@/components/StarRating";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatNumber } from "@/lib/format";
 import { useLabels } from "@/hooks/useLabels";
 import { isPlaceholder, getPlaceholderImage } from "@/lib/placeholders";
 
@@ -89,17 +89,19 @@ const ProductDetail = forwardRef<HTMLDivElement, ProductDetailProps>(
 
           <div className="flex-1 overflow-y-auto min-h-0">
             <ProductGallery images={images} productName={product.name} />
-            <div className="p-6 md:p-8 space-y-4">
+            <div className="p-5 md:p-6 space-y-3">
               <div>
-                <h2 className="font-body text-lg font-semibold tracking-[0.12em] uppercase">{product.name}</h2>
-                <span className="font-mono text-base md:text-lg text-foreground mt-1 block">{formatPrice(finalPrice)}</span>
+                <h2 className="font-body text-sm md:text-base font-semibold tracking-[0.1em] uppercase">{product.name}</h2>
+                <span className="font-mono text-sm md:text-base text-foreground mt-0.5 block">{formatPrice(finalPrice)}</span>
               </div>
-              <p className="text-muted-foreground leading-relaxed max-w-prose text-sm">{product.description}</p>
+              {product.description?.trim() && (
+                <p className="text-muted-foreground leading-relaxed max-w-prose text-xs md:text-sm">{product.description}</p>
+              )}
               {reviewCount > 0 && (
                 <div className="flex items-center gap-2">
                   <StarRating rating={avgRating} size={14} />
-                  <span className="font-mono text-xs text-muted-foreground tracking-wide">
-                    {avgRating.toFixed(1)} / 5.0 · {reviewCount} {reviewCount === 1 ? "review" : "reviews"}
+                  <span className="font-mono text-[11px] md:text-xs text-muted-foreground tracking-wide">
+                    {formatNumber(avgRating.toFixed(1))} / {formatNumber("5.0")} · {formatNumber(reviewCount)} {reviewCount === 1 ? "review" : "reviews"}
                   </span>
                 </div>
               )}
@@ -108,7 +110,7 @@ const ProductDetail = forwardRef<HTMLDivElement, ProductDetailProps>(
               )}
               {product.stock > 0 && (
                 <div className="flex items-center gap-4">
-                  <span className="font-mono text-xs tracking-wide text-muted-foreground uppercase">{PRODUCT.QTY_LABEL || "Qty"}</span>
+                  <span className="font-mono text-[11px] md:text-xs tracking-wide text-muted-foreground uppercase">{PRODUCT.QTY_LABEL || "Qty"}</span>
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
@@ -118,7 +120,7 @@ const ProductDetail = forwardRef<HTMLDivElement, ProductDetailProps>(
                     >
                       <Minus size={14} />
                     </button>
-                    <span className="font-mono text-sm w-6 text-center">{quantity}</span>
+                    <span className="font-mono text-xs md:text-sm w-6 text-center">{formatNumber(quantity)}</span>
                     <button
                       type="button"
                       onClick={() => setQuantity(q => Math.min(product.stock, q + 1))}
@@ -128,7 +130,7 @@ const ProductDetail = forwardRef<HTMLDivElement, ProductDetailProps>(
                       <Plus size={14} />
                     </button>
                   </div>
-                  <span className="font-mono text-xs text-muted-foreground">/ {product.stock} {PRODUCT.STOCK_LEFT}</span>
+                  <span className="font-mono text-[11px] md:text-xs text-muted-foreground">/ {formatNumber(product.stock)} {PRODUCT.STOCK_LEFT}</span>
                 </div>
               )}
               <p className="font-mono text-xs tracking-wide text-muted-foreground">
@@ -149,7 +151,7 @@ const ProductDetail = forwardRef<HTMLDivElement, ProductDetailProps>(
                   ? PRODUCT.OUT_OF_STOCK
                   : variants.length > 0 && !allVariantsSelected
                     ? PRODUCT.SELECT_VARIANT
-                    : `${PRODUCT.ADD_TO_CART}${quantity > 1 ? ` (${quantity})` : ''}`
+                    : `${PRODUCT.ADD_TO_CART}${quantity > 1 ? ` (${formatNumber(quantity)})` : ''}`
               }
             </button>
           </div>

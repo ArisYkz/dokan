@@ -4,7 +4,7 @@ import { AnimatePresence } from "framer-motion";
 import { ShoppingBag, Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getThemeStyleVars } from "@/lib/storeThemes";
-import { toWaMeDigits } from "@/lib/format";
+import { toWaMeDigits, formatNumber } from "@/lib/format";
 import { useTheme } from "@/hooks/useTheme";
 import { useProductSorting, type SortConfig } from "@/hooks/useProductSorting";
 import { useProductSearch } from "@/hooks/useProductSearch";
@@ -67,7 +67,7 @@ const StoreFront = () => {
 
   // Set language when store loads (branding default is for customers)
   const langSet = useRef(false);
-  const { setLanguage } = useLanguage();
+  const { language, setLanguage } = useLanguage();
   useEffect(() => {
     if (!store || langSet.current) return;
     const lang = store.default_language;
@@ -306,7 +306,7 @@ const StoreFront = () => {
                     color: 'hsl(var(--background))',
                   }}
                 >
-                  {cartCount}
+                  {formatNumber(cartCount, language)}
                 </span>
               )}
             </button>

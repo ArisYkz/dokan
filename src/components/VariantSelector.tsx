@@ -41,7 +41,7 @@ const VariantSelector = ({ variants, selected, onSelect }: VariantSelectorProps)
                   type="button"
                   onClick={() => !isOutOfStock && onSelect(type, opt.variant_value)}
                   disabled={isOutOfStock}
-                  className={`min-w-[40px] px-3 py-2 text-sm font-serif transition-all duration-200 ${
+                  className={`min-w-[40px] px-3 py-1.5 text-xs md:text-sm font-serif transition-all duration-200 ${
                     isOutOfStock
                       ? "border border-border/30 text-muted-foreground/50 opacity-50 line-through cursor-not-allowed"
                       : isSelected

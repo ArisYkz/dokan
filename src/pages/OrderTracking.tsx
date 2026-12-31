@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Check, Clock, Truck, Package, MessageCircle, Copy, Timer, RotateCcw, AlertTriangle, Star, Undo2, FileDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { formatPrice, toWaMeDigits } from "@/lib/format";
+import { formatPrice, formatNumber, toWaMeDigits } from "@/lib/format";
 import { useLabels } from "@/hooks/useLabels";
 import { useTranslation } from "react-i18next";
 import StarRating from "@/components/StarRating";
@@ -300,6 +300,7 @@ const OrderTracking = () => {
   const isExpired = order.status === "new" && !isNoPay && remaining !== null && remaining <= 0;
 
   const handleDownloadInvoice = () => {
+    if (!store) return;
     toast.promise(downloadInvoicePdf(order as unknown as OrderRow, store.name, {
       address: store.store_address,
       phone: store.store_phone || store.whatsapp_phone || store.payment_phone,
@@ -358,7 +359,7 @@ const OrderTracking = () => {
             {canClaimPayment && order.status === "new" && remaining !== null && remaining > 0 && (
               <span className="font-mono text-sm font-bold tabular-nums text-muted-foreground flex items-center gap-1.5">
                 <Timer className="w-3.5 h-3.5" />
-                {formatCountdown(remaining)}
+                {formatNumber(formatCountdown(remaining))}
               </span>
             )}
             {store?.is_verified && (
@@ -552,7 +553,7 @@ const OrderTracking = () => {
                 <div className="flex justify-between items-center">
                   <div>
                     <p className="text-sm font-mono">{item.product_name}</p>
-                    <p className="text-xs text-muted-foreground font-mono">× {item.quantity}</p>
+                    <p className="text-xs text-muted-foreground font-mono">× {formatNumber(item.quantity)}</p>
                   </div>
                   <p className="text-sm font-mono">{formatPrice(item.product_price * item.quantity)}</p>
                 </div>

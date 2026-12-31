@@ -1,15 +1,20 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import useEmblaCarousel from "embla-carousel-react";
-import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageOff, ZoomIn } from "lucide-react";
+import ImageLightbox from "@/components/ImageLightbox";
 
 interface ProductGalleryProps {
   images: string[];
   productName: string;
 }
 
+const DRAG_THRESHOLD = 8;
+
 const ProductGallery = ({ images, productName }: ProductGalleryProps) => {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
   const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
@@ -32,8 +37,55 @@ const ProductGallery = ({ images, productName }: ProductGalleryProps) => {
     );
   }
 
+  const openLightboxAt = (index: number) => (e: React.MouseEvent) => {
+    const start = pointerStartRef.current;
+    pointerStartRef.current = null;
+    // Ignore the click that ends a carousel drag/swipe.
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > DRAG_THRESHOLD) return;
+    setLightboxIndex(index);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handleKeyOpen = (index: number) => (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setLightboxIndex(index);
+    }
+  };
+
+  const zoomHint = (
+    <span className="pointer-events-none absolute right-2 top-2 z-10 p-1.5 bg-background/70 backdrop-blur-sm rounded-sm text-foreground/70">
+      <ZoomIn className="w-4 h-4" />
+    </span>
+  );
+
   if (images.length === 1) {
-    return <ZoomableImage src={images[0]} alt={productName} />;
+    return (
+      <>
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label={`${productName} — tap to view larger`}
+          onPointerDown={handlePointerDown}
+          onClick={openLightboxAt(0)}
+          onKeyDown={handleKeyOpen(0)}
+          className="relative cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ZoomableImage src={images[0]} alt={productName} />
+          {zoomHint}
+        </div>
+        <ImageLightbox
+          open={lightboxIndex !== null}
+          images={images}
+          startIndex={lightboxIndex ?? 0}
+          onClose={() => setLightboxIndex(null)}
+          title={productName}
+        />
+      </>
+    );
   }
 
   return (
@@ -41,8 +93,18 @@ const ProductGallery = ({ images, productName }: ProductGalleryProps) => {
       <div className="overflow-hidden" ref={emblaRef}>
         <div className="flex">
           {images.map((img, i) => (
-            <div key={i} className="flex-[0_0_100%] min-w-0">
+            <div
+              key={i}
+              role="button"
+              tabIndex={0}
+              aria-label={`${productName} ${i + 1} — tap to view larger`}
+              onPointerDown={handlePointerDown}
+              onClick={openLightboxAt(i)}
+              onKeyDown={handleKeyOpen(i)}
+              className="relative flex-[0_0_100%] min-w-0 cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               <ZoomableImage src={img} blurSrc={images[0]} alt={`${productName} ${i + 1}`} />
+              {zoomHint}
             </div>
           ))}
         </div>
@@ -50,12 +112,14 @@ const ProductGallery = ({ images, productName }: ProductGalleryProps) => {
 
       <button
         onClick={scrollPrev}
+        aria-label="Previous image"
         className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-background/70 backdrop-blur rounded-sm hover:bg-background/90 transition-colors z-10"
       >
         <ChevronLeft className="w-4 h-4" />
       </button>
       <button
         onClick={scrollNext}
+        aria-label="Next image"
         className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-background/70 backdrop-blur rounded-sm hover:bg-background/90 transition-colors z-10"
       >
         <ChevronRight className="w-4 h-4" />
@@ -65,6 +129,7 @@ const ProductGallery = ({ images, productName }: ProductGalleryProps) => {
         {images.map((_, i) => (
           <button
             key={i}
+            aria-label={`Go to image ${i + 1}`}
             onClick={() => emblaApi?.scrollTo(i)}
             className={`w-1.5 h-1.5 rounded-full transition-colors ${
               i === selectedIndex ? "bg-foreground" : "bg-foreground/30"
@@ -72,6 +137,14 @@ const ProductGallery = ({ images, productName }: ProductGalleryProps) => {
           />
         ))}
       </div>
+
+      <ImageLightbox
+        open={lightboxIndex !== null}
+        images={images}
+        startIndex={lightboxIndex ?? 0}
+        onClose={() => setLightboxIndex(null)}
+        title={productName}
+      />
     </div>
   );
 };

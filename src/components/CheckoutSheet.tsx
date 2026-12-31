@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Minus, Plus, Banknote, MessageCircle, Wallet as WalletIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatNumber } from "@/lib/format";
 import { useLabels } from "@/hooks/useLabels";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { translateVariant, translateVariantType } from "@/lib/translateVariant";
@@ -141,7 +141,7 @@ const CheckoutSheet = forwardRef<HTMLDivElement, CheckoutSheetProps>(
           return;
         }
         if (data.min_quantity && totalQuantity < data.min_quantity) {
-          toast.error(`${CHECKOUT.PROMO_MIN_QTY || "Minimum quantity"}: ${data.min_quantity}`);
+          toast.error(`${CHECKOUT.PROMO_MIN_QTY || "Minimum quantity"}: ${formatNumber(data.min_quantity, language)}`);
           setPromoLoading(false);
           return;
         }
@@ -311,7 +311,7 @@ const CheckoutSheet = forwardRef<HTMLDivElement, CheckoutSheetProps>(
                           >
                             <Minus size={14} strokeWidth={2} className="text-foreground" />
                           </button>
-                          <span className="text-xs font-mono w-4 text-center text-foreground">{item.quantity}</span>
+                          <span className="text-xs font-mono w-4 text-center text-foreground">{formatNumber(item.quantity, language)}</span>
                           <button
                             type="button"
                             onClick={() => onUpdateQuantity(item.product.id, 1, item.selectedVariants)}
@@ -343,7 +343,7 @@ const CheckoutSheet = forwardRef<HTMLDivElement, CheckoutSheetProps>(
                     )}
                     {taxEnabled && taxPercent > 0 ? (
                       <div className="flex justify-between items-baseline">
-                        <span className="text-xs uppercase tracking-wider text-muted-foreground">{CHECKOUT.TAX} ({taxPercent}%)</span>
+                        <span className="text-xs uppercase tracking-wider text-muted-foreground">{CHECKOUT.TAX} ({formatNumber(taxPercent, language)}%)</span>
                         <span className="text-sm font-mono text-foreground">{formatPrice(taxAmount)}</span>
                       </div>
                     ) : (

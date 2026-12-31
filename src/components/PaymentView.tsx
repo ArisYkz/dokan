@@ -1,5 +1,5 @@
 import { Timer, Copy } from "lucide-react";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatNumber } from "@/lib/format";
 
 interface PaymentViewProps {
   order: {
@@ -27,7 +27,7 @@ const PaymentView = ({ order, total, timeLeft, loading, CHECKOUT, ACTIONS, onIAm
         <Timer size={14} /> {CHECKOUT.PAYMENT_TIME}
       </div>
       <span className="font-mono font-bold text-foreground">
-        {Math.floor(timeLeft / 60000)}:{(Math.floor(timeLeft / 1000) % 60).toString().padStart(2, "0")}
+        {formatNumber(`${Math.floor(timeLeft / 60000)}:${(Math.floor(timeLeft / 1000) % 60).toString().padStart(2, "0")}`)}
       </span>
     </div>
 

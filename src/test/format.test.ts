@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatPrice, toWaMeDigits } from "@/lib/format";
+import { formatPrice, formatNumber, toBanglaDigits, toWaMeDigits } from "@/lib/format";
 import {
   OrderStatus,
   ARCHIVED_STATUSES,
@@ -64,6 +64,21 @@ describe("formatPrice (Bangla)", () => {
 
   it("formats negative values in Bengali numerals", () => {
     expect(formatPrice(-500, "bn")).toBe("-৫০০ ৳");
+  });
+});
+
+describe("formatNumber / toBanglaDigits", () => {
+  it("converts counts and decimals to Bengali numerals", () => {
+    expect(toBanglaDigits(1)).toBe("১");
+    expect(toBanglaDigits("10")).toBe("১০");
+    expect(toBanglaDigits("4.5")).toBe("৪.৫");
+    expect(toBanglaDigits("05:23")).toBe("০৫:২৩");
+  });
+
+  it("is language-aware", () => {
+    expect(formatNumber(1, "bn")).toBe("১");
+    expect(formatNumber(12, "bn")).toBe("১২");
+    expect(formatNumber(1, "en")).toBe("1");
   });
 });
 

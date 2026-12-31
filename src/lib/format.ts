@@ -20,6 +20,16 @@ export {
   FILTER_STATUS_MAP as filterStatuses,
 } from "@/constants/business";
 
+const BANGLA_DIGITS = "০১২৩৪৫৬৭৮৯";
+
+/** Replace Latin digits with Bengali numerals (keeps separators like . , : intact). */
+export const toBanglaDigits = (value: string | number): string =>
+  String(value).replace(/[0-9]/g, (d) => BANGLA_DIGITS[Number(d)]);
+
+/** Format a count/label number for UI: Bengali numerals in Bangla, Latin in English. */
+export const formatNumber = (value: string | number, language: string = i18n.language): string =>
+  language === "bn" ? toBanglaDigits(value) : String(value);
+
 /** Format a numeric price to Bangladeshi Taka display string.
  *  Bangla UI shows Bengali numerals (১,২০০ ৳); English UI shows Latin digits. */
 export const formatPrice = (price: number, language: string = i18n.language) =>
