@@ -104,10 +104,7 @@ const ProductDetail = forwardRef<HTMLDivElement, ProductDetailProps>(
                 </div>
               )}
               {variants.length > 0 && (
-                <div className="space-y-2">
-                  <p className="font-mono text-xs tracking-[0.15em] uppercase text-muted-foreground">{PRODUCT.VARIANTS_LABEL || "Options"}</p>
-                  <VariantSelector variants={variants} selected={selectedVariants} onSelect={handleSelectVariant} />
-                </div>
+                <VariantSelector variants={variants} selected={selectedVariants} onSelect={handleSelectVariant} />
               )}
               {product.stock > 0 && (
                 <div className="flex items-center gap-4">

@@ -92,6 +92,22 @@ describe("buildInvoiceHtml", () => {
     expect(buildInvoiceHtml(makeOrder({ created_at: new Date().toISOString() }), "My Store", {})).toContain("(Today)");
     expect(buildInvoiceHtml(makeOrder({ created_at: "2020-01-01T10:00:00Z" }), "My Store", {})).not.toContain("(Today)");
   });
+
+  it("prints the store name, address and phone in the invoice header", () => {
+    const html = buildInvoiceHtml(makeOrder(), "My Store", {}, {
+      address: "House 12, Road 5, Dhanmondi, Dhaka",
+      phone: "+8801712345678",
+    });
+    expect(html).toContain('class="store-name">My Store</p>');
+    expect(html).toContain("House 12, Road 5, Dhanmondi, Dhaka");
+    expect(html).toContain("Phone: +8801712345678");
+  });
+
+  it("omits address/phone lines when the store has not set them", () => {
+    const html = buildInvoiceHtml(makeOrder(), "My Store", {}, {});
+    expect(html).toContain('class="store-name">My Store</p>');
+    expect(html).not.toContain('class="store-meta"');
+  });
 });
 
 describe("fetchPrimaryImages", () => {

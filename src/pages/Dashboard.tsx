@@ -115,7 +115,7 @@ const Dashboard = () => {
 
   const [brandForm, setBrandForm] = useState<BrandFormState>({
     name: "", slug: "", instagram: "", tiktok_handle: "", telegram_chat_id: "", telegram_username: "", facebook: "",
-    hero_image_url: null, hero_title: "", hero_subtitle: "", offer_feed: "", logo_url: null,
+    hero_image_url: null, hero_title: "", hero_subtitle: "", offer_feed: "", store_address: "", store_phone: "", logo_url: null,
     payment_qr_image: null,
     payment_phone: "", payment_name: "",
     whatsapp_phone: "",
@@ -145,6 +145,8 @@ const Dashboard = () => {
       hero_title: store.hero_title || "",
       hero_subtitle: store.hero_subtitle || "",
       offer_feed: store.offer_feed || "",
+      store_address: store.store_address || "",
+      store_phone: store.store_phone || "",
       logo_url: store.logo_url || null,
       payment_qr_image: store.payment_qr_image || null,
       payment_phone: store.payment_phone || "",
@@ -212,7 +214,10 @@ const Dashboard = () => {
 
   const handleDownloadInvoice = useCallback((order: OrderRow) => {
     if (!store) return;
-    toast.promise(downloadInvoicePdf(order, store.name), {
+    toast.promise(downloadInvoicePdf(order, store.name, {
+      address: store.store_address,
+      phone: store.store_phone || store.whatsapp_phone || store.payment_phone,
+    }), {
       loading: "Generating invoice...",
       success: "Invoice downloaded",
       error: "Failed to generate invoice",

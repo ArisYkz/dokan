@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useCallback, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchStoreOrdersWithContacts } from "@/services/orderService";
+import { fetchStoreOrdersWithContacts, resolveOrderCustomerPhone } from "@/services/orderService";
 import type { OrderRow } from "@/types/store";
 
 export const useOrdersQuery = (storeId: string | undefined, pageSize: number = 20) => {
@@ -15,7 +15,7 @@ export const useOrdersQuery = (storeId: string | undefined, pageSize: number = 2
       const orders = await fetchStoreOrdersWithContacts(storeId!, offset, pageSize);
       return orders.map((row: any) => ({
         ...row,
-        customer_phone: row.order_contacts?.[0]?.customer_phone || row.customer_phone,
+        customer_phone: resolveOrderCustomerPhone(row),
         public_order_id: row.public_order_id || row.id,
       })) as OrderRow[];
     },

@@ -15,5 +15,9 @@ describe("OfferTicker", () => {
     expect(screen.getAllByText("Free delivery")).toHaveLength(2);
     expect(screen.getAllByText("2nd item")).toHaveLength(2);
     expect(container.querySelector(".offer-marquee")).not.toBeNull();
+    // Both marquee halves span at least the viewport so short headlines cross the whole banner
+    const halves = container.querySelectorAll(".offer-marquee > div");
+    expect(halves).toHaveLength(2);
+    halves.forEach((half) => expect(half.className).toContain("min-w-[100vw]"));
   });
 });

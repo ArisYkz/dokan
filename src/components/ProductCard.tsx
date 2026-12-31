@@ -70,10 +70,10 @@ const ProductCard = memo(({ product, index, onSelect, onQuickAdd, isPaused }: Pr
             {product.name}
           </h3>
           <div className="flex items-center justify-between mt-1">
-            <span className="font-mono text-[11px] text-muted-foreground">
-              {product.stock > 0 ? `× ${product.stock}` : 'Sold out'}
-            </span>
-            <span className="font-mono text-sm md:text-base font-semibold text-[hsl(var(--foreground))]">
+            {outOfStock && (
+              <span className="font-mono text-[11px] text-muted-foreground">Sold out</span>
+            )}
+            <span className="font-mono text-sm md:text-base font-semibold text-[hsl(var(--foreground))] ml-auto">
               {formatPrice(product.price)}
             </span>
           </div>

@@ -36,6 +36,8 @@ interface OrderData {
 interface StoreData {
   name: string;
   slug: string;
+  store_address: string | null;
+  store_phone: string | null;
   payment_qr_image: string | null;
   is_verified: boolean;
   payment_phone: string | null;
@@ -136,7 +138,7 @@ const OrderTracking = () => {
 
     const { data: storeData } = await supabase
       .from("stores")
-      .select("name, slug, payment_qr_image, is_verified, payment_phone, payment_name, payment_methods, whatsapp_phone, social_platform, telegram_username, instagram, facebook, youtube")
+      .select("name, slug, store_address, store_phone, payment_qr_image, is_verified, payment_phone, payment_name, payment_methods, whatsapp_phone, social_platform, telegram_username, instagram, facebook, youtube")
       .eq("id", orderData.store_id)
       .single();
 
@@ -298,7 +300,10 @@ const OrderTracking = () => {
   const isExpired = order.status === "new" && !isNoPay && remaining !== null && remaining <= 0;
 
   const handleDownloadInvoice = () => {
-    toast.promise(downloadInvoicePdf(order as unknown as OrderRow, store.name), {
+    toast.promise(downloadInvoicePdf(order as unknown as OrderRow, store.name, {
+      address: store.store_address,
+      phone: store.store_phone || store.whatsapp_phone || store.payment_phone,
+    }), {
       loading: "Generating invoice...",
       success: "Invoice downloaded",
       error: "Failed to generate invoice",

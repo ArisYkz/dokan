@@ -50,11 +50,17 @@ const paymentLabel = (method: string | null): string | null => {
   return method.charAt(0).toUpperCase() + method.slice(1);
 };
 
+export interface InvoiceStoreInfo {
+  address?: string | null;
+  phone?: string | null;
+}
+
 /** Build the invoice markup. Pure function so it can be unit-tested. */
 export const buildInvoiceHtml = (
   order: OrderRow,
   storeName: string,
   images: Record<string, string>,
+  storeInfo: InvoiceStoreInfo = {},
 ): string => {
   // Invoices keep Latin digits so they read consistently with the English labels.
   const price = (n: number) => formatPrice(n, "en");
@@ -81,6 +87,11 @@ export const buildInvoiceHtml = (
   return `
     <div class="sheet">
       <div class="card">
+        <div class="store-head">
+          <p class="store-name">${esc(storeName)}</p>
+          ${storeInfo.address ? `<p class="store-meta">${esc(storeInfo.address)}</p>` : ""}
+          ${storeInfo.phone ? `<p class="store-meta">Phone: ${esc(storeInfo.phone)}</p>` : ""}
+        </div>
         <p class="oid">Order ID: #${esc(order.public_order_id)}</p>
         <span class="${statusBadgeClass(order.status)}">${esc(status)}</span>
         <p class="date">${esc(date)}</p>
@@ -123,6 +134,9 @@ export const buildInvoiceHtml = (
     <style>
       .sheet { width: ${PAGE_W_PX}px; background: #f1f5f9; color: #111; padding: 32px 40px; box-sizing: border-box; font-family: -apple-system, "Segoe UI", "Noto Sans Bengali", Roboto, Arial, sans-serif; }
       .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px 28px; margin-bottom: 20px; }
+      .store-head { margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #e2e8f0; }
+      .store-name { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+      .store-meta { margin: 3px 0 0; font-size: 13px; color: #475569; }
       .oid { margin: 0 0 12px; font-size: 20px; font-weight: 700; }
       .badge { display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
       .badge-teal { background: #5eead4; color: #134e4a; }
@@ -154,7 +168,11 @@ export const buildInvoiceHtml = (
  * Content is rendered as HTML (system fonts — supports Bengali + ৳),
  * rasterized as JPEG with html-to-image and placed on a PDF page.
  */
-export const downloadInvoicePdf = async (order: OrderRow, storeName: string): Promise<void> => {
+export const downloadInvoicePdf = async (
+  order: OrderRow,
+  storeName: string,
+  storeInfo: InvoiceStoreInfo = {},
+): Promise<void> => {
   const images = await fetchPrimaryImages(order.order_items.map((i) => i.product_id));
 
   // Offscreen positioning must live on a WRAPPER: html-to-image copies the
@@ -164,7 +182,7 @@ export const downloadInvoicePdf = async (order: OrderRow, storeName: string): Pr
   wrapper.style.cssText = "position:fixed;left:-10000px;top:0;";
   const node = document.createElement("div");
   node.style.cssText = `width:${PAGE_W_PX}px;background:#fff;`;
-  node.innerHTML = buildInvoiceHtml(order, storeName, images);
+  node.innerHTML = buildInvoiceHtml(order, storeName, images, storeInfo);
   wrapper.appendChild(node);
   document.body.appendChild(wrapper);
 
@@ -176,7 +194,7 @@ export const downloadInvoicePdf = async (order: OrderRow, storeName: string): Pr
       dataUrl = await capture();
     } catch {
       // Retry without product images if an image fetch blocks rasterization
-      node.innerHTML = buildInvoiceHtml(order, storeName, {});
+      node.innerHTML = buildInvoiceHtml(order, storeName, {}, storeInfo);
       dataUrl = await capture();
     }
 

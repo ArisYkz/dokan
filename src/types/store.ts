@@ -14,6 +14,8 @@ export interface StoreRow {
   hero_title: string | null;
   hero_subtitle: string | null;
   offer_feed: string | null;
+  store_address: string | null;
+  store_phone: string | null;
   logo_url: string | null;
   payment_phone: string | null;
   payment_name: string | null;
@@ -130,6 +132,8 @@ export interface BrandFormState {
   hero_title: string;
   hero_subtitle: string;
   offer_feed: string;
+  store_address: string;
+  store_phone: string;
   logo_url: string | null;
   payment_qr_image: string | null;
   payment_phone: string;

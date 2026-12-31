@@ -2,6 +2,21 @@ import { supabase } from "@/integrations/supabase/client";
 import { OrderStatus } from "@/constants/business";
 
 /**
+ * Pick the full customer phone from an order row. `order_contacts` has a
+ * unique order_id, so PostgREST embeds it as an object (array in older
+ * shapes); the masked `orders.customer_phone` is only the fallback.
+ */
+export const resolveOrderCustomerPhone = (row: {
+  customer_phone?: string | null;
+  order_contacts?: unknown;
+}): string => {
+  const contacts = row.order_contacts;
+  const contact = Array.isArray(contacts) ? contacts[0] : contacts;
+  const fullPhone = (contact as { customer_phone?: string | null } | null | undefined)?.customer_phone;
+  return fullPhone || row.customer_phone || "";
+};
+
+/**
  * Update an order's status.
  */
 export const updateOrderStatus = async (orderId: string, status: string) => {

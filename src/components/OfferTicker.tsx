@@ -34,8 +34,10 @@ const OfferTicker = ({ text }: OfferTickerProps) => {
         className="offer-marquee flex w-max whitespace-nowrap py-2 text-[11px] md:text-xs font-mono font-semibold tracking-[0.12em] uppercase"
         style={{ "--offer-duration": `${duration}s` } as CSSProperties}
       >
-        <div className="flex shrink-0 items-center gap-6 px-6">{items}</div>
-        <div className="flex shrink-0 items-center gap-6 px-6" aria-hidden="true">{items}</div>
+        {/* Each half is at least one viewport wide so even a short headline
+            travels across the whole banner, and the -50% loop stays seamless. */}
+        <div className="flex shrink-0 min-w-[100vw] items-center justify-around gap-6 px-6">{items}</div>
+        <div className="flex shrink-0 min-w-[100vw] items-center justify-around gap-6 px-6" aria-hidden="true">{items}</div>
       </div>
     </section>
   );

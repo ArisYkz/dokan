@@ -805,6 +805,8 @@ export type Database = {
           hero_subtitle: string | null
           hero_title: string | null
           offer_feed: string | null
+          store_address: string | null
+          store_phone: string | null
           id: string
           instagram: string | null
           is_paused: boolean | null
@@ -852,6 +854,8 @@ export type Database = {
           hero_subtitle?: string | null
           hero_title?: string | null
           offer_feed?: string | null
+          store_address?: string | null
+          store_phone?: string | null
           id?: string
           facebook?: string | null
           instagram?: string | null
@@ -900,6 +904,8 @@ export type Database = {
           hero_subtitle?: string | null
           hero_title?: string | null
           offer_feed?: string | null
+          store_address?: string | null
+          store_phone?: string | null
           id?: string
           facebook?: string | null
           instagram?: string | null

@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import {
   AlertTriangle, Facebook, Instagram, MessageCircle, Bell, Crown, Youtube,
   Info, Lock, Check, ChevronDown, Globe, Link as LinkIcon,
-  Smartphone, User, Percent, Store, Banknote, Phone,
+  Smartphone, User, Percent, Store, Banknote, Phone, MapPin,
 } from "lucide-react";
 import bkashLogo from "@/assets/wallets/bkash.png";
 import nagadLogo from "@/assets/wallets/nagad.png";
@@ -290,6 +290,28 @@ const BrandingTab = ({
                 onChange={(e) => set("name", e.target.value)}
                 className={inputClass}
                 placeholder="My Store"
+              />
+            </Field>
+
+            {/* Store Address (printed on invoices) */}
+            <Field label={BRANDING.STORE_ADDRESS} icon={<MapPin className="w-3.5 h-3.5" />}>
+              <input
+                value={brandForm.store_address}
+                onChange={(e) => set("store_address", e.target.value)}
+                maxLength={200}
+                className={inputClass}
+                placeholder={BRANDING.STORE_ADDRESS_PLACEHOLDER}
+              />
+            </Field>
+
+            {/* Store Phone (printed on invoices) */}
+            <Field label={BRANDING.STORE_PHONE} icon={<Phone className="w-3.5 h-3.5" />}>
+              <input
+                value={brandForm.store_phone}
+                onChange={(e) => set("store_phone", e.target.value)}
+                maxLength={30}
+                className={inputClass}
+                placeholder="+880 1XXX-XXXXXX"
               />
             </Field>
 

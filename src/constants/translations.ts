@@ -278,6 +278,8 @@ const en: TranslationMap = {
   },
   BRANDING: {
     STORE_NAME: "Store Name", STORE_LINK: "Store Link (Slug)",
+    STORE_ADDRESS: "Store Address", STORE_ADDRESS_PLACEHOLDER: "House 12, Road 5, Dhanmondi, Dhaka",
+    STORE_PHONE: "Store Phone",
     HERO_BANNER: "Hero Banner",
     HERO_IMAGE_DESC: "Background image at the top of the store page",
     UPLOAD_HERO: "Upload hero image", HERO_TITLE: "Hero Title", SUBTITLE: "Subtitle",
@@ -951,6 +953,8 @@ const bn: TranslationMap = {
   },
   BRANDING: {
     STORE_NAME: "দোকানের নাম", STORE_LINK: "দোকানের লিংক (Slug)",
+    STORE_ADDRESS: "দোকানের ঠিকানা", STORE_ADDRESS_PLACEHOLDER: "বাসা ১২, রোড ৫, ধানমন্ডি, ঢাকা",
+    STORE_PHONE: "দোকানের ফোন",
     HERO_BANNER: "হিরো ব্যানার",
     HERO_IMAGE_DESC: "দোকানের পেজের উপরে ব্যাকগ্রাউন্ড ছবি",
     UPLOAD_HERO: "হিরো ছবি আপলোড করুন", HERO_TITLE: "হিরো শিরোনাম", SUBTITLE: "সাবটাইটেল",

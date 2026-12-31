@@ -7,6 +7,7 @@ import {
   fetchStoreOrdersWithContacts,
   fetchStorePromoCode,
   resolvePaymentAttempts,
+  resolveOrderCustomerPhone,
 } from "@/services/orderService";
 
 // ─── Supabase mock ───────────────────────────────────────────────
@@ -218,5 +219,23 @@ describe("orderService", () => {
 
       expect(supabase.from).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("resolveOrderCustomerPhone", () => {
+  it("uses the full phone from an embedded order_contacts object (PostgREST shape)", () => {
+    expect(
+      resolveOrderCustomerPhone({ customer_phone: "0173***33", order_contacts: { customer_phone: "01733333333" } }),
+    ).toBe("01733333333");
+  });
+
+  it("also accepts an array-shaped order_contacts", () => {
+    expect(
+      resolveOrderCustomerPhone({ customer_phone: "0173***33", order_contacts: [{ customer_phone: "01733333333" }] }),
+    ).toBe("01733333333");
+  });
+
+  it("falls back to the masked order phone when no contact row exists", () => {
+    expect(resolveOrderCustomerPhone({ customer_phone: "0173***33", order_contacts: null })).toBe("0173***33");
   });
 });
